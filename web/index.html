@@ -3247,6 +3247,7 @@ function setAthleteWorkoutTab(tab){
   if(b){b.classList.toggle('btn-primary',tab==='aerobic');b.classList.toggle('btn-outline',tab!=='aerobic');}
 }
 async function backFromAthleteWorkout(athleteId){
+  const returnSection=window.__athleteWorkoutReturnSection==='extras'?'extras':'trainings';
   const msg=document.getElementById('athlete-monitor-message');
   try{
     await saveAthleteProgress(athleteId,{quiet:true});
@@ -3257,7 +3258,7 @@ async function backFromAthleteWorkout(athleteId){
     return;
   }
   clearAthleteActiveWorkoutRoute();
-  showAthleteSection('trainings');
+  showAthleteSection(returnSection);
 }
 function showAthleteWorkout(workoutId){
   const content=document.getElementById('athlete-workout-detail-content');
@@ -3270,6 +3271,9 @@ function showAthleteWorkout(workoutId){
   const slot=document.getElementById('athlete-monitor-form-slot');
   if(monitor && slot) slot.appendChild(monitor);
   const selectedWorkout=(window.__athleteWorkouts||[]).find(w=>String(w.id)===String(workoutId));
+  window.__athleteWorkoutReturnSection=(String(selectedWorkout?.routine_type||'').startsWith('extra_')||/^\\[EXTRA\\]/i.test(selectedWorkout?.title||''))?'extras':'trainings';
+  const backButton=document.querySelector('#athlete-workout-detail > button');
+  if(backButton)backButton.textContent=window.__athleteWorkoutReturnSection==='extras'?'← Voltar aos treinos extras':'← Voltar aos treinos';
   const allAthleteWorkouts=window.__athleteWorkouts||[];
   const legacyHasWeights=allAthleteWorkouts.some(w=>/muscula[cç][aã]o/i.test(w.title||''));
   const legacyHasFunctional=allAthleteWorkouts.some(w=>/funcional/i.test(w.title||''));
