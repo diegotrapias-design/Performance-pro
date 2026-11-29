@@ -2711,6 +2711,19 @@ async function loadAthletePortal(){
     const workoutDetails=w=>{
       const list=items.filter(i=>i.workout_id===w.id);
       const cleanNotes=i=>(i.notes||'').replace(/\[\[PP_COMBO:[^\]]+\]\]/g,'').trim();
+      const exerciseGroups=[];
+      const comboLabels=new Map();
+      let nextComboLabel=0;
+      list.forEach((item,index)=>{
+        const match=String(item.notes||'').match(/\[\[PP_COMBO:([^|\]]+)\|([^\]]+)\]\]/);
+        if(match){
+          const comboId=match[1];
+          if(!comboLabels.has(comboId))comboLabels.set(comboId,String.fromCharCode(65+nextComboLabel++));
+          let group=exerciseGroups.find(g=>g.comboId===comboId);
+          if(!group){group={comboId,label:comboLabels.get(comboId),type:match[2]||'Bi-set',items:[]};exerciseGroups.push(group);}
+          group.items.push({item,index});
+        }else exerciseGroups.push({comboId:null,items:[{item,index}]});
+      });
       return `<section class="athlete-workout-screen">
         <div class="athlete-workout-top">
           <div class="athlete-workout-topline"><span>SEU TREINO</span><button type="button" onclick="window.print()" class="athlete-download-btn">⇩ Baixar treino</button></div>
@@ -2750,18 +2763,37 @@ async function loadAthletePortal(){
           </div>
         </div>
         <div class="athlete-exercise-list">
-          ${list.length?list.map((i,index)=>`<article class="athlete-exercise-card">
-            <div class="athlete-exercise-index">${index+1}</div>
-            <div class="athlete-exercise-main">
-              <div class="athlete-exercise-heading"><h3>${safe(i.exercise_name)}</h3>${String(i.notes||'').includes('[[PP_COMBO:')?'<span class="athlete-combo-tag">EXERCÍCIO COMBINADO</span>':''}</div>
-              <div class="athlete-exercise-prescription">
-                ${i.sets?'<span><b>'+safe(i.sets)+'</b> séries</span>':''}
-                ${i.reps?'<span><b>'+safe(i.reps)+'</b> repetições</span>':''}
-                ${i.load_text?'<span>Carga: <b>'+safe(i.load_text)+'</b></span>':''}
-                ${i.rest_seconds?'<span>Descanso: <b>'+safe(i.rest_seconds%60===0?Math.floor(i.rest_seconds/60)+'min':i.rest_seconds+'s')+'</b></span>':''}
+          ${list.length?exerciseGroups.map(group=>group.comboId?`<section class="athlete-combo-block" style="margin:14px 0 18px;padding:12px;border:2px solid #c92532;border-radius:14px;background:linear-gradient(145deg,#242429,#17171b)">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+              <span style="display:grid;place-items:center;min-width:34px;height:34px;border-radius:50%;background:#c92532;color:#fff;font-size:17px;font-weight:900">${group.label}</span>
+              <div><div style="font-size:14px;font-weight:900;color:#fff;letter-spacing:.4px">BLOCO COMBINADO ${group.label} · ${safe(group.type.toUpperCase())}</div><div style="font-size:12px;color:#e2e2e7;margin-top:3px">Alterne os exercícios deste bloco, seguindo as séries e repetições indicadas.</div></div>
+            </div>
+            ${group.items.map(({item:i,index},comboIndex)=>`<article class="athlete-exercise-card" style="margin:9px 0 0;border:1px solid rgba(201,37,50,.55);background:#fff">
+              <div class="athlete-exercise-index">${index+1}</div>
+              <div class="athlete-exercise-main">
+                <div class="athlete-exercise-heading"><h3>${safe(i.exercise_name)}</h3><span class="athlete-combo-tag" style="font-size:11px">EXERCÍCIO ${comboIndex+1} · ${group.label}</span></div>
+                <div class="athlete-exercise-prescription">
+                  ${i.sets?'<span><b>'+safe(i.sets)+'</b> séries</span>':''}
+                  ${i.reps?'<span><b>'+safe(i.reps)+'</b> repetições</span>':''}
+                  ${i.load_text?'<span>Carga: <b>'+safe(i.load_text)+'</b></span>':''}
+                  ${i.rest_seconds?'<span>Descanso: <b>'+safe(i.rest_seconds%60===0?Math.floor(i.rest_seconds/60)+'min':i.rest_seconds+'s')+'</b></span>':''}
+                </div>
+                ${cleanNotes(i)?'<p class="athlete-exercise-notes">'+safe(cleanNotes(i))+'</p>':''}
+                ${i.video_url?renderAthleteExerciseVideo(i.video_url,i.exercise_name):''}
               </div>
-              ${cleanNotes(i)?'<p class="athlete-exercise-notes">'+safe(cleanNotes(i))+'</p>':''}
-              ${i.video_url?renderAthleteExerciseVideo(i.video_url,i.exercise_name):''}
+            </article>`).join('')}
+          </section>`:`<article class="athlete-exercise-card">
+            <div class="athlete-exercise-index">${group.items[0].index+1}</div>
+            <div class="athlete-exercise-main">
+              <div class="athlete-exercise-heading"><h3>${safe(group.items[0].item.exercise_name)}</h3></div>
+              <div class="athlete-exercise-prescription">
+                ${group.items[0].item.sets?'<span><b>'+safe(group.items[0].item.sets)+'</b> séries</span>':''}
+                ${group.items[0].item.reps?'<span><b>'+safe(group.items[0].item.reps)+'</b> repetições</span>':''}
+                ${group.items[0].item.load_text?'<span>Carga: <b>'+safe(group.items[0].item.load_text)+'</b></span>':''}
+                ${group.items[0].item.rest_seconds?'<span>Descanso: <b>'+safe(group.items[0].item.rest_seconds%60===0?Math.floor(group.items[0].item.rest_seconds/60)+'min':group.items[0].item.rest_seconds+'s')+'</b></span>':''}
+              </div>
+              ${cleanNotes(group.items[0].item)?'<p class="athlete-exercise-notes">'+safe(cleanNotes(group.items[0].item))+'</p>':''}
+              ${group.items[0].item.video_url?renderAthleteExerciseVideo(group.items[0].item.video_url,group.items[0].item.exercise_name):''}
             </div>
           </article>`).join(''):'<div class="empty-state">Nenhum exercício adicionado.</div>'}
           ${w.notes?'<div class="athlete-workout-notes"><b>Observações do treino</b><p>'+safe(w.notes)+'</p></div>':''}
