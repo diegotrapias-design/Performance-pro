@@ -2993,7 +2993,7 @@ function renderAthleteExerciseVideo(url,title){
 async function refreshAthleteProgressChart(){
   const host=document.querySelector('#athlete-progress .panel');if(!host||!window.__athleteMonitoringId)return;
   try{
-    const {data,error}=await supabaseClient.from('monitoring_sessions').select('session_date,session_type,psr,pse,duration_min,load_ua,jump_pre_cm,jump_post_cm,completed_workout_ids').eq('athlete_id',window.__athleteMonitoringId).order('session_date',{ascending:true}).limit(200);
+    const {data,error}=await supabaseClient.from('monitoring_sessions').select('session_date,session_type,psr,pse,duration_min,load_ua,jump_pre_cm,jump_post_cm,completed_workout_ids,progress_cleared').eq('athlete_id',window.__athleteMonitoringId).order('session_date',{ascending:true}).limit(200);
     if(error)throw error;
     const rows=data||[],workouts=window.__athleteWorkouts||[],routine=rows.filter(r=>(r.session_type||'routine')==='routine'),extra=rows.filter(r=>r.session_type==='extra');
     host.innerHTML=buildAthleteMonitoringSection(routine,'routine','🏋️ TREINOS REGULARES')+buildAthleteMonitoringSection(extra,'extra','⚡ TREINOS EXTRAS');
@@ -3442,7 +3442,7 @@ async function saveAthleteProgress(athleteId,options={}){
   const pre=document.getElementById('athlete-jump-pre')?.value||'';
   const post=document.getElementById('athlete-jump-post')?.value||'';
   const sessionType=getActiveMonitoringSessionType();
-  const values={created_by:currentUser.id,session_type:sessionType};
+  const values={created_by:currentUser.id,session_type:sessionType,progress_cleared:false};
   if(scale.tqr!=null) values.psr=Number(scale.tqr);
   if(scale.pse!=null) values.pse=Number(scale.pse);
   if(durationRaw!==''){
@@ -3577,7 +3577,7 @@ function buildAthleteMonitoringVisual(rows,type){
   const workouts=window.__athleteWorkouts||[];
   const extraIds=new Set(workouts.filter(w=>String(w.title||'').startsWith('[EXTRA] ')).map(w=>String(w.id)));
   const weeks=new Map(),sessionsByDate=new Map();
-  (rows||[]).forEach(row=>{
+  (rows||[]).filter(row=>!row.progress_cleared).forEach(row=>{
     const completed=Array.isArray(row.completed_workout_ids)?row.completed_workout_ids:[];
     const count=completed.filter(id=>extraIds.has(String(id))).length;
     if(!count||!row.session_date)return;
@@ -3606,10 +3606,10 @@ function buildAthleteMonitoringVisual(rows,type){
     const total=visible.reduce((sum,x)=>sum+x[1],0);
     weeklyChart='<p class="muted">Treinos extras concluídos por semana · Total nas semanas exibidas: <b>'+total+'</b></p><div class="athlete-workout-progress-chart-wrap"><svg viewBox="0 0 '+chartWidth+' 265" style="display:block;width:'+chartWidth+'px;max-width:none;height:auto" role="img" aria-label="Progresso semanal dos treinos extras">'+grid+bars+'</svg></div>';
   }
-  const sessionEntries=(rows||[]).filter(row=>{
+  const sessionEntries=(rows||[]).filter(row=>!row.progress_cleared&&(()=>{
     const completed=Array.isArray(row.completed_workout_ids)?row.completed_workout_ids:[];
     return !!row.session_date&&completed.some(id=>extraIds.has(String(id)));
-  }).sort((a,b)=>String(a.session_date).localeCompare(String(b.session_date))).slice(-12);
+  })()).sort((a,b)=>String(a.session_date).localeCompare(String(b.session_date))).slice(-12);
   let dateChart='<div class="empty-state">O gráfico por sessão aparecerá quando houver registros de treinos extras concluídos com data, duração e PSE.</div>';
   if(sessionEntries.length){
     const maxDuration=Math.max(30,...sessionEntries.map(r=>Number(r.duration_min)||0));
@@ -3761,7 +3761,7 @@ async function deleteCoachProgressHistory(athleteId,type){
   const host=document.getElementById(hostId);if(host)host.innerHTML='<div class="loading">Excluindo histórico de '+label+'…</div>';
   try{
     let query=supabaseClient.from('monitoring_sessions').update({
-      psr:null,pse:null,duration_min:null,jump_pre_cm:null,jump_post_cm:null
+      psr:null,pse:null,duration_min:null,jump_pre_cm:null,jump_post_cm:null,progress_cleared:true
     }).eq('athlete_id',athleteId);
     query=type==='routine'?query.or('session_type.eq.routine,session_type.is.null'):query.eq('session_type','extra');
     const {data:updated,error}=await query.select('id');
