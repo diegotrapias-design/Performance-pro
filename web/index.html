@@ -2901,7 +2901,7 @@ async function loadAthletePortal(){
           <p id="athlete-monitor-message" class="muted" role="status" style="margin-top:10px">TQR e salto pré-sessão podem ser salvos antes de terminar. Depois, registre PSE e salto pós-sessão.</p>
         </section>
       </section>
-      <section id="athlete-progress" hidden>${backButton}<section class="panel" style="padding:18px;margin-top:8px">${'<section><h3>🏋️ TREINOS REGULARES</h3>'+buildWorkoutProgressCharts((monitoring||[]).filter(r=>(r.session_type||'routine')==='routine').slice().reverse(),allWorkouts,'routine')+buildMonitoringCharts((monitoring||[]).filter(r=>(r.session_type||'routine')==='routine').slice().reverse(),true)+'</section><section style="margin-top:22px"><h3>⚡ TREINOS EXTRAS</h3>'+buildWorkoutProgressCharts((monitoring||[]).filter(r=>r.session_type==='extra').slice().reverse(),allWorkouts,'extra')+buildMonitoringCharts((monitoring||[]).filter(r=>r.session_type==='extra').slice().reverse(),true)+'</section>'}</section></section>
+      <section id="athlete-progress" hidden>${backButton}<section class="panel" style="padding:18px;margin-top:8px">${'<section><h3>🏋️ TREINOS REGULARES</h3>'+buildMonitoringCharts((monitoring||[]).filter(r=>(r.session_type||'routine')==='routine').slice().reverse(),true)+'</section><section style="margin-top:22px"><h3>⚡ TREINOS EXTRAS</h3>'+buildMonitoringCharts((monitoring||[]).filter(r=>r.session_type==='extra').slice().reverse(),true)+'</section>'}</section></section>
       <section id="athlete-invoices" hidden>${backButton}<h2>Faturas</h2><div id="athlete-invoices-content"><div class="loading">Carregando faturas…</div></div></section>
 `;
     window.__athleteWorkouts=allWorkouts;
@@ -2994,7 +2994,7 @@ async function refreshAthleteProgressChart(){
     const {data,error}=await supabaseClient.from('monitoring_sessions').select('session_date,session_type,psr,pse,duration_min,load_ua,jump_pre_cm,jump_post_cm,completed_workout_ids').eq('athlete_id',window.__athleteMonitoringId).order('session_date',{ascending:true}).limit(200);
     if(error)throw error;
     const rows=data||[],workouts=window.__athleteWorkouts||[],routine=rows.filter(r=>(r.session_type||'routine')==='routine'),extra=rows.filter(r=>r.session_type==='extra');
-    host.innerHTML='<section><h3>🏋️ TREINOS REGULARES</h3>'+buildWorkoutProgressCharts(routine,workouts,'routine')+buildMonitoringCharts(routine,true)+'</section><section style="margin-top:22px"><h3>⚡ TREINOS EXTRAS</h3>'+buildWorkoutProgressCharts(extra,workouts,'extra')+buildMonitoringCharts(extra,true)+'</section>';
+    host.innerHTML='<section><h3>🏋️ TREINOS REGULARES</h3>'+buildMonitoringCharts(routine,true)+'</section><section style="margin-top:22px"><h3>⚡ TREINOS EXTRAS</h3>'+buildMonitoringCharts(extra,true)+'</section>';
   }catch(e){console.error('Não foi possível atualizar a evolução do atleta:',e);}
 }
 
