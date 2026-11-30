@@ -3575,33 +3575,50 @@ function buildAthleteMonitoringVisual(rows,type){
   if(type!=='extra')return buildMonitoringCharts((rows||[]).slice().reverse(),true);
   const workouts=window.__athleteWorkouts||[];
   const extraIds=new Set(workouts.filter(w=>String(w.title||'').startsWith('[EXTRA] ')).map(w=>String(w.id)));
-  const weeks=new Map();
+  const weeks=new Map(),sessionsByDate=new Map();
   (rows||[]).forEach(row=>{
     const completed=Array.isArray(row.completed_workout_ids)?row.completed_workout_ids:[];
     const count=completed.filter(id=>extraIds.has(String(id))).length;
     if(!count||!row.session_date)return;
-    const date=new Date(String(row.session_date).slice(0,10)+'T12:00:00');
+    const dateText=String(row.session_date).slice(0,10);
+    const date=new Date(dateText+'T12:00:00');
     if(Number.isNaN(date.getTime()))return;
+    sessionsByDate.set(dateText,(sessionsByDate.get(dateText)||0)+count);
     const monday=new Date(date);monday.setDate(date.getDate()-((date.getDay()+6)%7));
     const key=monday.getFullYear()+'-'+String(monday.getMonth()+1).padStart(2,'0')+'-'+String(monday.getDate()).padStart(2,'0');
     weeks.set(key,(weeks.get(key)||0)+count);
   });
   const entries=[...weeks.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
-  if(!entries.length)return '<div class="empty-state">O progresso semanal dos treinos extras aparecerá quando houver treinos extras concluídos.</div>';
-  const visible=entries.slice(-8),max=Math.max(1,...visible.map(x=>x[1]));
-  const chartWidth=Math.max(560,visible.length*82+70),base=220,plot=165,left=42,slot=(chartWidth-70)/visible.length,bar=Math.min(42,slot*.58);
-  const bars=visible.map(([key,value],i)=>{
-    const x=left+i*slot+(slot-bar)/2,height=value/max*plot,y=base-height;
-    const d=new Date(key+'T12:00:00');d.setDate(d.getDate()+6);
-    const end=String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
-    const start=key.slice(8,10)+'/'+key.slice(5,7);
-    return '<rect x="'+x+'" y="'+y+'" width="'+bar+'" height="'+height+'" rx="5" fill="#c92532"><title>Semana '+start+' a '+end+': '+value+' treino(s) extra(s) concluído(s)</title></rect><text x="'+(x+bar/2)+'" y="'+(y-7)+'" fill="currentColor" font-size="14" text-anchor="middle">'+value+'</text><text x="'+(x+bar/2)+'" y="247" fill="currentColor" font-size="11" text-anchor="middle">'+start+'</text>';
-  }).join('');
-  const grid=[0,1,2,3].map(i=>{const y=base-i*plot/3;return '<line x1="'+left+'" y1="'+y+'" x2="'+(chartWidth-18)+'" y2="'+y+'" stroke="currentColor" opacity=".12"/><text x="33" y="'+(y+4)+'" fill="currentColor" font-size="12" text-anchor="end">'+Math.round(max*i/3)+'</text>';}).join('');
-  const total=visible.reduce((sum,x)=>sum+x[1],0);
-  return '<div class="profile-card"><h3>⚡ Frequência semanal — treinos extras</h3><p class="muted">Treinos extras concluídos por semana · Total no período: <b>'+total+'</b></p><div class="athlete-workout-progress-chart-wrap"><svg viewBox="0 0 '+chartWidth+' 265" style="display:block;width:'+chartWidth+'px;max-width:none;height:auto" role="img" aria-label="Progresso semanal dos treinos extras">'+grid+bars+'</svg></div></div>';
+  const visible=entries.slice(-8);
+  let weeklyChart='<div class="empty-state">O progresso semanal dos treinos extras aparecerá quando houver treinos extras concluídos.</div>';
+  if(visible.length){
+    const max=Math.max(1,...visible.map(x=>x[1]));
+    const chartWidth=Math.max(560,visible.length*82+70),base=220,plot=165,left=42,slot=(chartWidth-70)/visible.length,bar=Math.min(42,slot*.58);
+    const bars=visible.map(([key,value],i)=>{
+      const x=left+i*slot+(slot-bar)/2,height=value/max*plot,y=base-height;
+      const d=new Date(key+'T12:00:00');d.setDate(d.getDate()+6);
+      const end=String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
+      const start=key.slice(8,10)+'/'+key.slice(5,7);
+      return '<rect x="'+x+'" y="'+y+'" width="'+bar+'" height="'+height+'" rx="5" fill="#c92532"><title>Semana '+start+' a '+end+': '+value+' treino(s) extra(s) concluído(s)</title></rect><text x="'+(x+bar/2)+'" y="'+(y-7)+'" fill="currentColor" font-size="14" text-anchor="middle">'+value+'</text><text x="'+(x+bar/2)+'" y="247" fill="currentColor" font-size="11" text-anchor="middle">'+start+'</text>';
+    }).join('');
+    const grid=[0,1,2,3].map(i=>{const y=base-i*plot/3;return '<line x1="'+left+'" y1="'+y+'" x2="'+(chartWidth-18)+'" y2="'+y+'" stroke="currentColor" opacity=".12"/><text x="33" y="'+(y+4)+'" fill="currentColor" font-size="12" text-anchor="end">'+Math.round(max*i/3)+'</text>';}).join('');
+    const total=visible.reduce((sum,x)=>sum+x[1],0);
+    weeklyChart='<p class="muted">Treinos extras concluídos por semana · Total nas semanas exibidas: <b>'+total+'</b></p><div class="athlete-workout-progress-chart-wrap"><svg viewBox="0 0 '+chartWidth+' 265" style="display:block;width:'+chartWidth+'px;max-width:none;height:auto" role="img" aria-label="Progresso semanal dos treinos extras">'+grid+bars+'</svg></div>';
+  }
+  const dateEntries=[...sessionsByDate.entries()].sort((a,b)=>a[0].localeCompare(b[0])).slice(-12);
+  let dateChart='<div class="empty-state">O gráfico por data aparecerá quando houver sessões de treinos extras concluídas.</div>';
+  if(dateEntries.length){
+    const maxDate=Math.max(1,...dateEntries.map(x=>x[1]));
+    const chartWidth=Math.max(560,dateEntries.length*76+70),base=220,plot=165,left=42,slot=(chartWidth-70)/dateEntries.length,bar=Math.min(40,slot*.58);
+    const bars=dateEntries.map(([date,value],i)=>{
+      const x=left+i*slot+(slot-bar)/2,height=value/maxDate*plot,y=base-height,parts=date.split('-'),label=parts[2]+'/'+parts[1];
+      return '<rect x="'+x+'" y="'+y+'" width="'+bar+'" height="'+height+'" rx="5" fill="#c92532"><title>'+date+': '+value+' treino(s) extra(s) concluído(s)</title></rect><text x="'+(x+bar/2)+'" y="'+(y-7)+'" fill="currentColor" font-size="14" text-anchor="middle">'+value+'</text><text x="'+(x+bar/2)+'" y="247" fill="currentColor" font-size="11" text-anchor="middle">'+label+'</text>';
+    }).join('');
+    const grid=[0,1,2,3].map(i=>{const y=base-i*plot/3;return '<line x1="'+left+'" y1="'+y+'" x2="'+(chartWidth-18)+'" y2="'+y+'" stroke="currentColor" opacity=".12"/><text x="33" y="'+(y+4)+'" fill="currentColor" font-size="12" text-anchor="end">'+Math.round(maxDate*i/3)+'</text>';}).join('');
+    dateChart='<p class="muted">Quantidade de treinos extras concluídos em cada data · Exibindo as últimas '+dateEntries.length+' datas com registros</p><div class="athlete-workout-progress-chart-wrap"><svg viewBox="0 0 '+chartWidth+' 265" style="display:block;width:'+chartWidth+'px;max-width:none;height:auto" role="img" aria-label="Registros de sessões de treinos extras por data">'+grid+bars+'</svg></div>';
+  }
+  return '<div class="profile-card"><h3>⚡ Frequência semanal — treinos extras</h3>'+weeklyChart+'</div><div class="profile-card"><h3>📅 Registro de sessões por data — treinos extras</h3>'+dateChart+'</div>';
 }
-
 function buildAthleteMonitoringSection(rows,type,label){
   const data=Array.isArray(rows)?rows:[];
   window.__athleteMonitoringRows=window.__athleteMonitoringRows||{};
