@@ -3759,9 +3759,11 @@ async function deleteCoachProgressHistory(athleteId,type){
   const hostId=ppMonitoringDeleteTarget?.hostId||'coach-monitoring-panel';
   const host=document.getElementById(hostId);if(host)host.innerHTML='<div class="loading">Excluindo histórico de '+label+'…</div>';
   try{
-    const {error}=await supabaseClient.from('monitoring_sessions').update({
+    let query=supabaseClient.from('monitoring_sessions').update({
       psr:null,pse:null,duration_min:null,load_ua:null,jump_pre_cm:null,jump_post_cm:null
-    }).eq('athlete_id',athleteId).eq('session_type',type);
+    }).eq('athlete_id',athleteId);
+    query=type==='routine'?query.or('session_type.eq.routine,session_type.is.null'):query.eq('session_type','extra');
+    const {error}=await query;
     if(error)throw error;
     showToast('Histórico de progresso de '+label+' excluído. Vídeos e treinos foram preservados.','ok');
     await loadCoachMonitoringPanel(athleteId,hostId);
