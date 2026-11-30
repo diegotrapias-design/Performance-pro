@@ -3669,15 +3669,6 @@ function filterCoachMonitoringCharts(type){
   if(host)host.innerHTML=filtered.length?buildCoachMonitoringExtras(filtered)+buildMonitoringCharts(filtered):'<div class="empty-state">Não há registros neste período para exibir os gráficos.</div>';
 }
 
-function filterCoachMonitoringCharts(type){
-  const month=document.getElementById('coach-monitoring-month-'+type)?.value||'all';
-  const year=document.getElementById('coach-monitoring-year-'+type)?.value||'all';
-  const rows=(window.__coachMonitoringRowsByType||{})[type]||[];
-  const filtered=rows.filter(r=>{const date=String(r.session_date||'');return (year==='all'||date.slice(0,4)===year)&&(month==='all'||date.slice(5,7)===month);});
-  const host=document.getElementById('coach-monitoring-charts-'+type);
-  if(host)host.innerHTML=filtered.length?buildCoachMonitoringExtras(filtered)+buildMonitoringCharts(filtered):'<div class="empty-state">Não há registros neste período para exibir os gráficos.</div>';
-}
-
 async function loadCoachMonitoringPanel(athleteId,hostId='coach-monitoring-panel'){
   const host=document.getElementById(hostId);if(!host||!currentUser)return;ppMonitoringDeleteTarget={athleteId,hostId};host.innerHTML='<div class="loading">Carregando monitoramento…</div>';
   try{
