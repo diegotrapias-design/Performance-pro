@@ -2901,7 +2901,7 @@ async function loadAthletePortal(){
           <p id="athlete-monitor-message" class="muted" role="status" style="margin-top:10px">TQR e salto pré-sessão podem ser salvos antes de terminar. Depois, registre PSE e salto pós-sessão.</p>
         </section>
       </section>
-      <section id="athlete-progress" hidden>${backButton}<section class="panel" style="padding:18px;margin-top:8px">${'<section><h3>🏋️ TREINOS REGULARES</h3>'+buildMonitoringCharts((monitoring||[]).filter(r=>(r.session_type||'routine')==='routine').slice().reverse(),true)+'</section><section style="margin-top:22px"><h3>⚡ TREINOS EXTRAS</h3>'+buildMonitoringCharts((monitoring||[]).filter(r=>r.session_type==='extra').slice().reverse(),true)+'</section>'}</section></section>
+      <section id="athlete-progress" hidden>${backButton}<section class="panel" style="padding:18px;margin-top:8px">${buildAthleteMonitoringSection((monitoring||[]).filter(r=>(r.session_type||'routine')==='routine'),'routine','🏋️ TREINOS REGULARES')+buildAthleteMonitoringSection((monitoring||[]).filter(r=>r.session_type==='extra'),'extra','⚡ TREINOS EXTRAS')}</section></section>
       <section id="athlete-invoices" hidden>${backButton}<h2>Faturas</h2><div id="athlete-invoices-content"><div class="loading">Carregando faturas…</div></div></section>
 `;
     window.__athleteWorkouts=allWorkouts;
@@ -2994,7 +2994,7 @@ async function refreshAthleteProgressChart(){
     const {data,error}=await supabaseClient.from('monitoring_sessions').select('session_date,session_type,psr,pse,duration_min,load_ua,jump_pre_cm,jump_post_cm,completed_workout_ids').eq('athlete_id',window.__athleteMonitoringId).order('session_date',{ascending:true}).limit(200);
     if(error)throw error;
     const rows=data||[],workouts=window.__athleteWorkouts||[],routine=rows.filter(r=>(r.session_type||'routine')==='routine'),extra=rows.filter(r=>r.session_type==='extra');
-    host.innerHTML='<section><h3>🏋️ TREINOS REGULARES</h3>'+buildMonitoringCharts(routine,true)+'</section><section style="margin-top:22px"><h3>⚡ TREINOS EXTRAS</h3>'+buildMonitoringCharts(extra,true)+'</section>';
+    host.innerHTML=buildAthleteMonitoringSection(routine,'routine','🏋️ TREINOS REGULARES')+buildAthleteMonitoringSection(extra,'extra','⚡ TREINOS EXTRAS');
   }catch(e){console.error('Não foi possível atualizar a evolução do atleta:',e);}
 }
 
@@ -3568,6 +3568,21 @@ function buildWorkoutProgressCharts(rows,workouts,sessionType='routine'){
   const grid=[0,1,2,3].map(i=>{const y=base-i*plot/3;return '<line x1="44" y1="'+y+'" x2="'+(chartWidth-20)+'" y2="'+y+'" stroke="currentColor" opacity=".12"/><text x="35" y="'+(y+4)+'" fill="currentColor" font-size="12" text-anchor="end">'+Math.round(max*i/3)+'</text>';}).join('');
   const history=dates.slice().reverse().map(date=>{const p=date.split('-'),label=p.length===3?p[2]+'/'+p[1]+'/'+p[0]:date;return '<tr><td>'+escapeHtml(label)+'</td><td>'+days.get(date)+'</td></tr>';}).join('');
   return '<div class="profile-card"><h3>'+title+'</h3><p class="muted">Total concluído: <b>'+total+'</b></p><div class="athlete-workout-progress-chart-wrap"><svg viewBox="0 0 '+chartWidth+' 265" style="display:block;width:'+chartWidth+'px;max-width:none;height:auto" role="img" aria-label="'+title+'">'+grid+bars+'</svg></div><div class="athlete-workout-progress-history"><h4>Histórico de conclusão</h4><div class="athlete-workout-progress-history-wrap"><table><thead><tr><th>Data</th><th>Treinos concluídos</th></tr></thead><tbody>'+history+'</tbody></table></div></div></div>';
+}
+
+function buildAthleteMonitoringSection(rows,type,label){
+  const data=Array.isArray(rows)?rows:[];
+  window.__athleteMonitoringRows=window.__athleteMonitoringRows||{};
+  window.__athleteMonitoringRows[type]=data;
+  const months=[...new Set(data.map(r=>String(r.session_date||'').slice(0,7)).filter(m=>/^\\d{4}-\\d{2}$/.test(m)))].sort().reverse();
+  const options='<option value="all">Todos os meses</option>'+months.map(m=>'<option value="'+m+'">'+new Date(m+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})+'</option>').join('');
+  return '<section style="margin-top:18px"><h3>'+label+'</h3><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px"><label for="athlete-monitoring-month-'+type+'" style="font-weight:700;font-size:13px">Visualizar gráficos por mês</label><select id="athlete-monitoring-month-'+type+'" onchange="filterAthleteMonitoringMonth(\\''+type+'\\',this.value)" style="padding:9px 12px;border:1px solid var(--border);border-radius:9px;background:var(--card);color:var(--black);font:inherit;max-width:100%">'+options+'</select></div><div id="athlete-monitoring-charts-'+type+'">'+buildMonitoringCharts(data.slice().reverse(),true)+'</div></section>';
+}
+function filterAthleteMonitoringMonth(type,month){
+  const rows=(window.__athleteMonitoringRows||{})[type]||[];
+  const filtered=month==='all'?rows:rows.filter(r=>String(r.session_date||'').slice(0,7)===month);
+  const host=document.getElementById('athlete-monitoring-charts-'+type);
+  if(host)host.innerHTML=filtered.length?buildMonitoringCharts(filtered.slice().reverse(),true):'<div class="empty-state">Não há registros neste mês para exibir os gráficos.</div>';
 }
 
 function buildMonitoringCharts(rows,athleteView=false){
