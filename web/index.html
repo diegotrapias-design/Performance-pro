@@ -3745,8 +3745,9 @@ async function deleteCoachJumpMeasurement(athleteId,rowId,field){
   const label=field==='jump_pre_cm'?'salto pré-sessão':'salto pós-sessão';
   if(!confirm('Excluir somente este registro de '+label+'? Os demais dados da sessão e os vídeos serão preservados.'))return;
   try{
-    const {error}=await supabaseClient.from('monitoring_sessions').update({[field]:null}).eq('id',rowId).eq('athlete_id',athleteId);
+    const {data:updated,error}=await supabaseClient.from('monitoring_sessions').update({[field]:null}).eq('id',rowId).eq('athlete_id',athleteId).select('id');
     if(error)throw error;
+    if(!updated?.length)throw new Error('Nenhum registro foi atualizado. Verifique a permissão do treinador para este atleta.');
     showToast('Registro de salto excluído.','ok');
     await loadCoachMonitoringPanel(athleteId,ppMonitoringDeleteTarget?.hostId||'coach-monitoring-panel');
   }catch(e){console.error('Falha ao excluir salto:',e);showToast(e.message||'Não foi possível excluir o salto.','err');}
@@ -3760,12 +3761,13 @@ async function deleteCoachProgressHistory(athleteId,type){
   const host=document.getElementById(hostId);if(host)host.innerHTML='<div class="loading">Excluindo histórico de '+label+'…</div>';
   try{
     let query=supabaseClient.from('monitoring_sessions').update({
-      psr:null,pse:null,duration_min:null,load_ua:null,jump_pre_cm:null,jump_post_cm:null
+      psr:null,pse:null,duration_min:null,jump_pre_cm:null,jump_post_cm:null
     }).eq('athlete_id',athleteId);
     query=type==='routine'?query.or('session_type.eq.routine,session_type.is.null'):query.eq('session_type','extra');
-    const {error}=await query;
+    const {data:updated,error}=await query.select('id');
     if(error)throw error;
-    showToast('Histórico de progresso de '+label+' excluído. Vídeos e treinos foram preservados.','ok');
+    if(!updated?.length)throw new Error('Nenhum registro foi atualizado nesta categoria. Verifique a permissão do treinador e se existem registros para excluir.');
+    showToast('Histórico de progresso de '+label+' excluído ('+updated.length+' registro(s)). Vídeos e treinos foram preservados.','ok');
     await loadCoachMonitoringPanel(athleteId,hostId);
   }catch(e){console.error('Falha ao excluir histórico:',e);showToast(e.message||'Não foi possível excluir o histórico.','err');if(host)await loadCoachMonitoringPanel(athleteId,hostId);}
 }
