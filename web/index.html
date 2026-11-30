@@ -2683,6 +2683,7 @@ async function loadAthletePortal(){
     window.__athletePendingInvoices=invoiceRows||[];
     const safe=x=>escapeHtml(x==null?'':String(x));
     const allWorkouts=workouts||[];
+    window.__athleteWorkouts=allWorkouts;
     const isAerobic=w=>/aer[oó]b|cardio|corrida|bike|ciclismo|esteira/i.test((w.title||'')+' '+(w.notes||''));
     const extraWorkouts=allWorkouts.filter(w=>(w.title||'').startsWith('[EXTRA] '));
     const regularWorkouts=allWorkouts.filter(w=>!(w.title||'').startsWith('[EXTRA] '));
