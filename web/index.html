@@ -468,6 +468,14 @@ window.handleLogin = async function(event){
   .athlete-cmj-history{margin-top:22px;padding-top:16px;border-top:1px solid #44444b;color:#f8f8f8;}
   .athlete-cmj-history h3{font-size:17px;font-weight:800;margin:0 0 12px;color:#c92532;}
   .athlete-cmj-chart-wrap{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain;}
+  .athlete-workout-progress-chart-wrap{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain;}
+  .athlete-workout-progress-history{margin-top:16px;padding-top:12px;border-top:1px solid #44444b;}
+  .athlete-workout-progress-history h4{margin:0 0 10px;font-size:14px;color:#c9cbd0;}
+  .athlete-workout-progress-history-wrap{width:100%;max-height:260px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior-y:contain;border:1px solid #44444b;border-radius:10px;}
+  .athlete-workout-progress-history table{width:100%;border-collapse:collapse;font-size:13px;}
+  .athlete-workout-progress-history th{position:sticky;top:0;z-index:2;background:#29292f;color:#c9cbd0;text-align:left;padding:10px;}
+  .athlete-workout-progress-history td{padding:10px;border-top:1px solid #38383f;color:#f8f8f8;}
+  .athlete-workout-progress-history td:last-child{text-align:center;font-weight:800;}
   .athlete-cmj-history-wrap{width:100%;max-height:360px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior-y:contain;border:1px solid #44444b;border-radius:10px;}
   .athlete-cmj-history th{position:sticky;top:0;z-index:2;}
   .athlete-cmj-history table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;}
@@ -3555,10 +3563,11 @@ function buildWorkoutProgressCharts(rows,workouts,sessionType='routine'){
   (rows||[]).forEach(r=>{const completed=Array.isArray(r.completed_workout_ids)?r.completed_workout_ids:[];if(!r.session_date||!completed.length)return;const date=String(r.session_date).slice(0,10);days.set(date,(days.get(date)||0)+completed.filter(id=>ids.has(String(id))).length);});
   const dates=[...days.keys()].sort(),total=dates.reduce((sum,date)=>sum+days.get(date),0),title=sessionType==='extra'?'⚡ Progresso dos treinos extras':'🏋️ Progresso dos treinos regulares';
   if(!total)return '<div class="profile-card"><h3>'+title+'</h3><div class="empty-state">Ainda não há treinos concluídos nesta categoria.</div></div>';
-  const max=Math.max(1,...dates.map(date=>days.get(date))),left=44,base=220,plot=175,slot=552/Math.max(1,dates.length),bar=Math.min(42,slot*.58);
+  const max=Math.max(1,...dates.map(date=>days.get(date))),left=44,base=220,plot=175,chartWidth=Math.max(620,dates.length*88+68),plotWidth=chartWidth-68,slot=plotWidth/Math.max(1,dates.length),bar=Math.min(42,slot*.58);
   const bars=dates.map((date,i)=>{const value=days.get(date),height=value/max*plot,x=left+i*slot+(slot-bar)/2,y=base-height,parts=date.split('-'),label=parts.length===3?parts[2]+'/'+parts[1]:date;return '<rect x="'+x+'" y="'+y+'" width="'+bar+'" height="'+height+'" rx="5" fill="'+(sessionType==='extra'?'#c92532':'#2583e8')+'"><title>'+escapeHtml(date)+': '+value+' concluído(s)</title></rect><text x="'+(x+bar/2)+'" y="'+(y-7)+'" fill="currentColor" font-size="14" text-anchor="middle">'+value+'</text><text x="'+(x+bar/2)+'" y="247" fill="currentColor" font-size="12" text-anchor="middle">'+escapeHtml(label)+'</text>';}).join('');
-  const grid=[0,1,2,3].map(i=>{const y=base-i*plot/3;return '<line x1="44" y1="'+y+'" x2="596" y2="'+y+'" stroke="currentColor" opacity=".12"/><text x="35" y="'+(y+4)+'" fill="currentColor" font-size="12" text-anchor="end">'+Math.round(max*i/3)+'</text>';}).join('');
-  return '<div class="profile-card"><h3>'+title+'</h3><p class="muted">Total concluído: <b>'+total+'</b></p><div style="width:100%;overflow:hidden"><svg viewBox="0 0 620 265" style="display:block;width:100%;height:auto" role="img" aria-label="'+title+'">'+grid+bars+'</svg></div></div>';
+  const grid=[0,1,2,3].map(i=>{const y=base-i*plot/3;return '<line x1="44" y1="'+y+'" x2="'+(chartWidth-20)+'" y2="'+y+'" stroke="currentColor" opacity=".12"/><text x="35" y="'+(y+4)+'" fill="currentColor" font-size="12" text-anchor="end">'+Math.round(max*i/3)+'</text>';}).join('');
+  const history=dates.slice().reverse().map(date=>{const p=date.split('-'),label=p.length===3?p[2]+'/'+p[1]+'/'+p[0]:date;return '<tr><td>'+escapeHtml(label)+'</td><td>'+days.get(date)+'</td></tr>';}).join('');
+  return '<div class="profile-card"><h3>'+title+'</h3><p class="muted">Total concluído: <b>'+total+'</b></p><div class="athlete-workout-progress-chart-wrap"><svg viewBox="0 0 '+chartWidth+' 265" style="display:block;width:'+chartWidth+'px;max-width:none;height:auto" role="img" aria-label="'+title+'">'+grid+bars+'</svg></div><div class="athlete-workout-progress-history"><h4>Histórico de conclusão</h4><div class="athlete-workout-progress-history-wrap"><table><thead><tr><th>Data</th><th>Treinos concluídos</th></tr></thead><tbody>'+history+'</tbody></table></div></div></div>';
 }
 
 function buildMonitoringCharts(rows,athleteView=false){
