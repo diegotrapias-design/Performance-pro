@@ -3574,9 +3574,9 @@ function buildAthleteMonitoringSection(rows,type,label){
   const data=Array.isArray(rows)?rows:[];
   window.__athleteMonitoringRows=window.__athleteMonitoringRows||{};
   window.__athleteMonitoringRows[type]=data;
-  const months=[...new Set(data.map(r=>String(r.session_date||'').slice(0,7)).filter(m=>/^\\d{4}-\\d{2}$/.test(m)))].sort().reverse();
+  const months=[...new Set(data.map(r=>String(r.session_date||'').slice(0,7)).filter(m=>/^\d{4}-\d{2}$/.test(m)))].sort().reverse();
   const options='<option value="all">Todos os meses</option>'+months.map(m=>'<option value="'+m+'">'+new Date(m+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})+'</option>').join('');
-  return '<section style="margin-top:18px"><h3>'+label+'</h3><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px"><label for="athlete-monitoring-month-'+type+'" style="font-weight:700;font-size:13px">Visualizar gráficos por mês</label><select id="athlete-monitoring-month-'+type+'" onchange="filterAthleteMonitoringMonth(\\''+type+'\\',this.value)" style="padding:9px 12px;border:1px solid var(--border);border-radius:9px;background:var(--card);color:var(--black);font:inherit;max-width:100%">'+options+'</select></div><div id="athlete-monitoring-charts-'+type+'">'+buildMonitoringCharts(data.slice().reverse(),true)+'</div></section>';
+  return '<section style="margin-top:18px"><h3>'+label+'</h3><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px"><label for="athlete-monitoring-month-'+type+'" style="font-weight:700;font-size:13px">Visualizar gráficos por mês</label><select id="athlete-monitoring-month-'+type+'" data-session-type="'+type+'" onchange="filterAthleteMonitoringMonth(this.dataset.sessionType,this.value)" style="padding:9px 12px;border:1px solid var(--border);border-radius:9px;background:var(--card);color:var(--black);font:inherit;max-width:100%">'+options+'</select></div><div id="athlete-monitoring-charts-'+type+'">'+buildMonitoringCharts(data.slice().reverse(),true)+'</div></section>';
 }
 function filterAthleteMonitoringMonth(type,month){
   const rows=(window.__athleteMonitoringRows||{})[type]||[];
