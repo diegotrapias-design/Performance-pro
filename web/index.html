@@ -3570,6 +3570,37 @@ function buildWorkoutProgressCharts(rows,workouts,sessionType='routine'){
   return '<div class="profile-card"><h3>'+title+'</h3><p class="muted">Total concluído: <b>'+total+'</b></p><div class="athlete-workout-progress-chart-wrap"><svg viewBox="0 0 '+chartWidth+' 265" style="display:block;width:'+chartWidth+'px;max-width:none;height:auto" role="img" aria-label="'+title+'">'+grid+bars+'</svg></div><div class="athlete-workout-progress-history"><h4>Histórico de conclusão</h4><div class="athlete-workout-progress-history-wrap"><table><thead><tr><th>Data</th><th>Treinos concluídos</th></tr></thead><tbody>'+history+'</tbody></table></div></div></div>';
 }
 
+function buildAthleteMonitoringVisual(rows,type){
+  if(type!=='extra')return buildMonitoringCharts((rows||[]).slice().reverse(),true);
+  const workouts=window.__athleteWorkouts||[];
+  const extraIds=new Set(workouts.filter(w=>String(w.title||'').startsWith('[EXTRA] ')).map(w=>String(w.id)));
+  const weeks=new Map();
+  (rows||[]).forEach(row=>{
+    const completed=Array.isArray(row.completed_workout_ids)?row.completed_workout_ids:[];
+    const count=completed.filter(id=>extraIds.has(String(id))).length;
+    if(!count||!row.session_date)return;
+    const date=new Date(String(row.session_date).slice(0,10)+'T12:00:00');
+    if(Number.isNaN(date.getTime()))return;
+    const monday=new Date(date);monday.setDate(date.getDate()-((date.getDay()+6)%7));
+    const key=monday.getFullYear()+'-'+String(monday.getMonth()+1).padStart(2,'0')+'-'+String(monday.getDate()).padStart(2,'0');
+    weeks.set(key,(weeks.get(key)||0)+count);
+  });
+  const entries=[...weeks.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  if(!entries.length)return '<div class="empty-state">O progresso semanal dos treinos extras aparecerá quando houver treinos extras concluídos.</div>';
+  const visible=entries.slice(-8),max=Math.max(1,...visible.map(x=>x[1]));
+  const chartWidth=Math.max(560,visible.length*82+70),base=220,plot=165,left=42,slot=(chartWidth-70)/visible.length,bar=Math.min(42,slot*.58);
+  const bars=visible.map(([key,value],i)=>{
+    const x=left+i*slot+(slot-bar)/2,height=value/max*plot,y=base-height;
+    const d=new Date(key+'T12:00:00');d.setDate(d.getDate()+6);
+    const end=String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
+    const start=key.slice(8,10)+'/'+key.slice(5,7);
+    return '<rect x="'+x+'" y="'+y+'" width="'+bar+'" height="'+height+'" rx="5" fill="#c92532"><title>Semana '+start+' a '+end+': '+value+' treino(s) extra(s) concluído(s)</title></rect><text x="'+(x+bar/2)+'" y="'+(y-7)+'" fill="currentColor" font-size="14" text-anchor="middle">'+value+'</text><text x="'+(x+bar/2)+'" y="247" fill="currentColor" font-size="11" text-anchor="middle">'+start+'</text>';
+  }).join('');
+  const grid=[0,1,2,3].map(i=>{const y=base-i*plot/3;return '<line x1="'+left+'" y1="'+y+'" x2="'+(chartWidth-18)+'" y2="'+y+'" stroke="currentColor" opacity=".12"/><text x="33" y="'+(y+4)+'" fill="currentColor" font-size="12" text-anchor="end">'+Math.round(max*i/3)+'</text>';}).join('');
+  const total=visible.reduce((sum,x)=>sum+x[1],0);
+  return '<div class="profile-card"><h3>⚡ Frequência semanal — treinos extras</h3><p class="muted">Treinos extras concluídos por semana · Total no período: <b>'+total+'</b></p><div class="athlete-workout-progress-chart-wrap"><svg viewBox="0 0 '+chartWidth+' 265" style="display:block;width:'+chartWidth+'px;max-width:none;height:auto" role="img" aria-label="Progresso semanal dos treinos extras">'+grid+bars+'</svg></div></div>';
+}
+
 function buildAthleteMonitoringSection(rows,type,label){
   const data=Array.isArray(rows)?rows:[];
   window.__athleteMonitoringRows=window.__athleteMonitoringRows||{};
@@ -3579,7 +3610,7 @@ function buildAthleteMonitoringSection(rows,type,label){
   const yearSet=new Set([String(new Date().getFullYear())]);
   data.forEach(r=>{const y=String(r.session_date||'').slice(0,4);if(y.length===4&&Number.isFinite(Number(y))&&Number(y)>=2026)yearSet.add(y);});
   const yearOptions='<option value="all">Todos os anos</option>'+[...yearSet].filter(y=>Number(y)>=2026).sort().map(y=>'<option value="'+y+'">'+y+'</option>').join('');
-  return '<section style="margin-top:18px"><h3>'+label+'</h3><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px;align-items:end"><div style="min-width:0;display:flex;flex-direction:column;gap:6px"><label for="athlete-monitoring-month-'+type+'" style="font-weight:700;font-size:13px">Mês</label><select id="athlete-monitoring-month-'+type+'" data-session-type="'+type+'" onchange="filterAthleteMonitoringMonth(this.dataset.sessionType)" style="width:100%;min-width:0;box-sizing:border-box;padding:9px 10px;border:1px solid var(--border);border-radius:9px;background:var(--card);color:var(--black);font:inherit">'+monthOptions+'</select></div><div style="min-width:0;display:flex;flex-direction:column;gap:6px"><label for="athlete-monitoring-year-'+type+'" style="font-weight:700;font-size:13px">Ano</label><select id="athlete-monitoring-year-'+type+'" data-session-type="'+type+'" onchange="filterAthleteMonitoringMonth(this.dataset.sessionType)" style="width:100%;min-width:0;box-sizing:border-box;padding:9px 10px;border:1px solid var(--border);border-radius:9px;background:var(--card);color:var(--black);font:inherit">'+yearOptions+'</select></div></div><div id="athlete-monitoring-charts-'+type+'">'+buildMonitoringCharts(data.slice().reverse(),true)+'</div></section>';
+  return '<section style="margin-top:18px"><h3>'+label+'</h3><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px;align-items:end"><div style="min-width:0;display:flex;flex-direction:column;gap:6px"><label for="athlete-monitoring-month-'+type+'" style="font-weight:700;font-size:13px">Mês</label><select id="athlete-monitoring-month-'+type+'" data-session-type="'+type+'" onchange="filterAthleteMonitoringMonth(this.dataset.sessionType)" style="width:100%;min-width:0;box-sizing:border-box;padding:9px 10px;border:1px solid var(--border);border-radius:9px;background:var(--card);color:var(--black);font:inherit">'+monthOptions+'</select></div><div style="min-width:0;display:flex;flex-direction:column;gap:6px"><label for="athlete-monitoring-year-'+type+'" style="font-weight:700;font-size:13px">Ano</label><select id="athlete-monitoring-year-'+type+'" data-session-type="'+type+'" onchange="filterAthleteMonitoringMonth(this.dataset.sessionType)" style="width:100%;min-width:0;box-sizing:border-box;padding:9px 10px;border:1px solid var(--border);border-radius:9px;background:var(--card);color:var(--black);font:inherit">'+yearOptions+'</select></div></div><div id="athlete-monitoring-charts-'+type+'"'+buildAthleteMonitoringVisual(data,type)+'</div></section>';
 }
 function filterAthleteMonitoringMonth(type){
   const month=document.getElementById('athlete-monitoring-month-'+type)?.value||'all';
@@ -3587,7 +3618,7 @@ function filterAthleteMonitoringMonth(type){
   const rows=(window.__athleteMonitoringRows||{})[type]||[];
   const filtered=rows.filter(r=>{const date=String(r.session_date||'');return (year==='all'||date.slice(0,4)===year)&&(month==='all'||date.slice(5,7)===month);});
   const host=document.getElementById('athlete-monitoring-charts-'+type);
-  if(host)host.innerHTML=filtered.length?buildMonitoringCharts(filtered.slice().reverse(),true):'<div class="empty-state">Não há registros neste período para exibir os gráficos.</div>';
+  if(host)host.innerHTML=filtered.length?buildAthleteMonitoringVisual(filtered,type):'<div class="empty-state">Não há registros neste período para exibir os gráficos.</div>';
 }
 
 function buildMonitoringCharts(rows,athleteView=false){
