@@ -3635,26 +3635,11 @@ function buildAthleteStrengthMonitoringVisual(rows){
     return '<text x="'+xAt(i)+'" y="253" fill="currentColor" font-size="11" text-anchor="middle">'+(p.length===3?p[2]+'/'+p[1]:escapeHtml(String(row.session_date||'')))+'</text>';
   }).join('');
   const durationChart='<div class="profile-card"><h3>⏱️ Tempo de treino por sessão</h3><p class="muted">Duração em minutos, organizada por data. A PSE aparece como linha de referência.</p><div class="athlete-workout-progress-chart-wrap"><svg viewBox="0 0 '+chartWidth+' 285" style="display:block;width:'+chartWidth+'px;max-width:none;height:auto" role="img" aria-label="Tempo de treino e PSE por data"><rect x="76" y="7" width="18" height="8" rx="2" fill="#c92532"/><text x="100" y="15" fill="currentColor" font-size="12">Tempo (min)</text><line x1="230" y1="11" x2="256" y2="11" stroke="#efa63b" stroke-width="3"/><circle cx="243" cy="11" r="4" fill="#efa63b"/><text x="263" y="15" fill="currentColor" font-size="12">PSE</text>'+grid+bars+pseLine+pseDots+dates+'</svg></div></div>';
-  const pseRows=chartRows.filter(r=>r.pse!=null);
-  let pseChart='<div class="empty-state">O gráfico de PSE aparecerá quando houver registros dessa escala.</div>';
-  if(pseRows.length){
-    const min=0,max=10,range=10,width=Math.max(620,pseRows.length*82+110),plotWidth=width-110;
-    const x=i=>65+i*(plotWidth/Math.max(1,pseRows.length-1));
-    const y=v=>32+(215-(Number(v)-min)/range*185);
-    const points=pseRows.map((r,i)=>x(i)+','+y(r.pse));
-    const path=points.length>1?'M '+points.join(' L '):'';
-    const labels=pseRows.map((r,i)=>{
-      const px=x(i),py=y(r.pse),p=String(r.session_date||'').slice(0,10).split('-');
-      const date=p.length===3?p[2]+'/'+p[1]+'/'+p[0]:String(r.session_date||'');
-      return '<circle cx="'+px+'" cy="'+py+'" r="6" fill="#efa63b"><title>'+escapeHtml(date)+': PSE '+Number(r.pse).toFixed(1)+'</title></circle><text x="'+px+'" y="'+(py-12)+'" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">'+Number(r.pse).toFixed(1)+'</text><text x="'+px+'" y="278" transform="rotate(-35 '+px+' 278)" text-anchor="end" fill="currentColor" font-size="14" font-weight="600">'+escapeHtml(p.length===3?p[2]+'/'+p[1]:date)+'</text>';
-    }).join('');
-    pseChart='<div class="profile-card" style="width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden"><h3 style="color:#c92532;font-weight:800">📈 Evolução da PSE (0–10)</h3><div class="athlete-cmj-chart-wrap"><svg viewBox="0 0 '+width+' 340" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Gráfico de evolução da PSE por data" style="display:block;width:'+width+'px;max-width:none;height:auto;min-height:300px;box-sizing:border-box">'+[0,1,2,3,4].map(i=>{const yy=32+i*46.25;return '<line x1="56" y1="'+yy+'" x2="'+(width-30)+'" y2="'+yy+'" stroke="currentColor" opacity=".12"/><text x="47" y="'+(yy+5)+'" text-anchor="end" fill="currentColor" opacity=".8" font-size="16" font-weight="600">'+(10-i*2.5).toFixed(i%2?1:0)+'</text>';}).join('')+'<path d="'+path+'" fill="none" stroke="#efa63b" stroke-width="4"/> '+labels+'</svg></div></div>';
-  }
   const history=chartRows.slice().reverse().map(r=>{
     const p=String(r.session_date||'').slice(0,10).split('-'),date=p.length===3?p[2]+'/'+p[1]+'/'+p[0]:'Sem data';
     return '<tr><td>'+escapeHtml(date)+'</td><td>'+(r.duration_min==null?'—':escapeHtml(String(r.duration_min))+' min')+'</td><td>'+(r.pse==null?'—':Number(r.pse).toFixed(1))+'</td></tr>';
   }).join('');
-  return durationChart+pseChart+'<div class="profile-card"><h3>📋 Histórico de registros</h3><div class="athlete-workout-progress-history-wrap"><table><thead><tr><th>Data</th><th>Tempo de treino</th><th>PSE</th></tr></thead><tbody>'+history+'</tbody></table></div></div>';
+  return durationChart+'<div class="profile-card"><h3>📋 Histórico de registros</h3><div class="athlete-workout-progress-history-wrap"><table><thead><tr><th>Data</th><th>Tempo de treino</th><th>PSE</th></tr></thead><tbody>'+history+'</tbody></table></div></div>';
 }
 function buildAthleteMonitoringVisual(rows,type){
   if(type!=='extra')return isAthleteStrengthTrainingProfile()?buildAthleteStrengthMonitoringVisual(rows):buildMonitoringCharts((rows||[]).slice().reverse(),true);
