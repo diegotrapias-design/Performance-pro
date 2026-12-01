@@ -2526,6 +2526,9 @@ function renderAthleteWorkoutSession(){
   const finish=document.getElementById('athlete-session-finish');
   if(!clock||!status)return;
   const state=session?.status||'idle';
+  if(['running','paused'].includes(state)&&session.startedAt&&Date.now()-Number(session.startedAt)>=2*60*60*1000&&!session.autoFinishing&&Date.now()>Number(session.autoFinishRetryAt||0)){
+    void autoFinishAthleteWorkoutAfterTwoHours();
+  }
   status.textContent=state==='running'?'TREINO EM ANDAMENTO':state==='paused'?'TREINO PAUSADO':state==='finished'?'TREINO FINALIZADO':'TREINO NÃO INICIADO';
   clock.textContent=formatAthleteWorkoutClock(athleteWorkoutElapsedMs(session));
   if(start)start.hidden=state!=='idle';
@@ -2545,6 +2548,24 @@ function startAthleteWorkoutSession(){
   writeAthleteWorkoutSession(session);
   saveAthleteActiveWorkoutRoute(window.__activeAthleteWorkoutId,document.getElementById('athlete-monitor-date')?.value);
   startAthleteWorkoutClock();
+}
+async function autoFinishAthleteWorkoutAfterTwoHours(){
+  const session=readAthleteWorkoutSession();
+  if(!session||!['running','paused'].includes(session.status)||session.autoFinishing)return;
+  if(!session.startedAt||Date.now()-Number(session.startedAt)<2*60*60*1000)return;
+  session.autoFinishing=true;
+  writeAthleteWorkoutSession(session);
+  const msg=document.getElementById('athlete-monitor-message');
+  if(msg)msg.textContent='O limite de 2 horas foi atingido. Finalizando o treino automaticamente…';
+  const saved=await completeAthleteWorkoutSession({automatic:true});
+  if(!saved){
+    const current=readAthleteWorkoutSession();
+    if(current&&['running','paused'].includes(current.status)){
+      current.autoFinishing=false;
+      current.autoFinishRetryAt=Date.now()+60000;
+      writeAthleteWorkoutSession(current);
+    }
+  }
 }
 function pauseAthleteWorkoutSession(){
   const session=readAthleteWorkoutSession();
@@ -2581,10 +2602,10 @@ async function confirmAthleteWorkoutFinish(){
   const el=document.getElementById('athlete-finish-overlay');if(el)el.hidden=true;
   await completeAthleteWorkoutSession();
 }
-async function completeAthleteWorkoutSession(){
+async function completeAthleteWorkoutSession(options={}){
   const session=readAthleteWorkoutSession();
-  if(!session||!['running','paused'].includes(session.status))return;
-  const elapsed=athleteWorkoutElapsedMs(session);
+  if(!session||!['running','paused'].includes(session.status))return false;
+  const elapsed=options.automatic?Math.min(athleteWorkoutElapsedMs(session),2*60*60*1000):athleteWorkoutElapsedMs(session);
   const minutes=Math.max(1,Math.round(elapsed/60000));
   const duration=document.getElementById('athlete-duration');
   if(duration)duration.value=String(minutes);
@@ -2642,9 +2663,11 @@ async function completeAthleteWorkoutSession(){
     if(finish){finish.disabled=false;finish.textContent='Finalizar treino';}
     const msg=document.getElementById('athlete-monitor-message');
     if(msg)msg.textContent=e.message||'Não foi possível finalizar o treino. Tente novamente.';
+    return false;
   }finally{
     if(finish&&finish.disabled){finish.disabled=false;finish.textContent='Finalizar treino';}
   }
+  return true;
 }
 
 async function loadAthletePortal(){
@@ -2775,7 +2798,7 @@ async function loadAthletePortal(){
               <button type="button" class="btn btn-outline" id="athlete-session-resume" onclick="resumeAthleteWorkoutSession()" hidden>Retomar</button>
               <button type="button" class="btn btn-primary" id="athlete-session-finish" onclick="finishAthleteWorkoutSession()" hidden>Finalizar treino</button>
             </div>
-            <div class="athlete-view-hint" style="margin-top:10px">O tempo conta somente enquanto o treino estiver em execução. Ao finalizar, a duração será registrada automaticamente.</div>
+            <div class="athlete-view-hint" style="margin-top:10px">O tempo conta somente enquanto o treino estiver em execução. Se não for finalizado, o aplicativo finalizará automaticamente após 2 horas do início.</div>
           </div>
           <div id="athlete-workout-congrats" class="athlete-workout-congrats" role="status" hidden></div>
           <div id="athlete-finish-overlay" class="athlete-finish-overlay" hidden>
