@@ -2015,6 +2015,7 @@ async function onAuthChange(user){
       }
     }else if(profile.role === 'athlete'){
       await loadAthletePortal();
+      setupCoachPushNotifications();
     }else{
       throw new Error('Tipo de acesso não reconhecido.');
     }
@@ -2187,13 +2188,15 @@ function filterCoachUpdates(value){
 async function setupCoachPushNotifications(){
   const {data:{user}}=await supabaseClient.auth.getUser();
   if(!user)return;
+  const isAthlete=currentProfile?.role==='athlete';
+  const activationLabel=isAthlete?'ATIVAR NOTIFICAÇÕES DE SEQUÊNCIA':'ATIVAR AVISOS DE TREINOS';
   let button=document.getElementById('pp-enable-push');
   if(!button){
     button=document.createElement('button');
     button.id='pp-enable-push';
     button.type='button';
     button.className='btn btn-outline';
-    button.textContent='ATIVAR AVISOS DE TREINOS';
+    button.textContent=activationLabel;
   }
   // Mantém o botão diretamente no body para que as renderizações da tela não o removam.
   if(button.parentElement!==document.body)document.body.appendChild(button);
@@ -2223,10 +2226,10 @@ async function setupCoachPushNotifications(){
       if(error)throw error;
       if(!data?.ok)throw new Error(data?.error||'O servidor não confirmou a ativação.');
       button.textContent='AVISOS ATIVADOS';button.style.background='#1d5134';
-      window.alert('Notificações de treinos ativadas com sucesso.');
+      window.alert(isAthlete?'Notificações de sequência ativadas com sucesso.':'Notificações de treinos ativadas com sucesso.');
     }catch(e){
       console.error('Falha ao ativar notificações:',e);
-      button.disabled=false;button.textContent='ATIVAR AVISOS DE TREINOS';
+      button.disabled=false;button.textContent=activationLabel;
       window.alert(e?.message||'Não foi possível ativar as notificações.');
     }
   };
