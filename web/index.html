@@ -1825,11 +1825,24 @@ async function getLibraryVideoCompressor(){
   libraryVideoCompressor=ffmpeg;
   return ffmpeg;
 }
-async function prepareLibraryVideoForUpload(file){
-  if(!file||!file.type.startsWith('video/'))return file;
-  const shouldCompress=confirm('Como deseja enviar este vídeo?\\n\\nOK — Compactar para economizar armazenamento (qualidade alta).\\nCancelar — Enviar sem compactar, mantendo o arquivo original.');
-  if(!shouldCompress)return file;
-  showToast('Preparando compactação do vídeo. Aguarde…','ok');
+function chooseLibraryVideoQuality(){
+  return new Promise(resolve=>{
+    const modal=document.createElement('div');
+    modal.id='library-video-quality-dialog';
+    modal.style.cssText='position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:18px;';
+    modal.innerHTML='<div style="background:#fff;color:#171717;border-radius:16px;padding:20px;width:min(100%,430px);box-shadow:0 12px 40px #0005"><h3 style="margin:0 0 8px;font-size:19px">Qualidade do vídeo</h3><p style="margin:0 0 14px;color:#666;font-size:14px">Escolha a qualidade antes de confirmar o envio.</p><label for="library-video-quality" style="display:block;font-weight:600;margin-bottom:7px">Opção de qualidade</label><select id="library-video-quality" style="width:100%;padding:13px;border:1px solid #ccc;border-radius:9px;font-size:15px;background:#fff;color:#111"><option value="high">Alta qualidade — menor compressão</option><option value="balanced" selected>Equilibrada — qualidade e tamanho</option><option value="compact">Mais compacta — maior redução</option><option value="original">Sem compactação — arquivo original</option></select><div style="display:flex;gap:9px;margin-top:18px"><button type="button" data-choice-cancel style="flex:1;padding:12px;border:1px solid #bbb;border-radius:9px;background:#fff;color:#111;font-weight:600">Cancelar</button><button type="button" data-choice-ok style="flex:1;padding:12px;border:0;border-radius:9px;background:#c92532;color:#fff;font-weight:700">OK, continuar</button></div></div>';
+    document.body.appendChild(modal);
+    const finish=value=>{modal.remove();resolve(value);};
+    modal.querySelector('[data-choice-cancel]').onclick=()=>finish(null);
+    modal.querySelector('[data-choice-ok]').onclick=()=>finish(modal.querySelector('#library-video-quality').value);
+    modal.addEventListener('click',e=>{if(e.target===modal)finish(null);});
+  });
+}
+async function prepareLibraryVideoForUpload(file,quality){
+  if(!file||!file.type.startsWith('video/')||quality==='original')return file;
+  const settings={high:{crf:'20',label:'alta qualidade'},balanced:{crf:'23',label:'equilibrada'},compact:{crf:'26',label:'mais compacta'}};
+  const selected=settings[quality]||settings.balanced;
+  showToast('Compactando vídeo em '+selected.label+'. Aguarde…','ok');
   let ffmpeg,inputName,outputName;
   try{
     ffmpeg=await getLibraryVideoCompressor();
@@ -1837,18 +1850,17 @@ async function prepareLibraryVideoForUpload(file){
     inputName='library-input-'+Date.now()+'.'+ext;
     outputName='library-output-'+Date.now()+'.mp4';
     await ffmpeg.writeFile(inputName,new Uint8Array(await file.arrayBuffer()));
-    const code=await ffmpeg.exec(['-i',inputName,'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','fast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',outputName]);
+    const code=await ffmpeg.exec(['-i',inputName,'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf',selected.crf,'-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',outputName]);
     if(code!==0)throw new Error('O conversor não conseguiu processar este vídeo.');
     const data=await ffmpeg.readFile(outputName);
-    const compressed=new File([data],(file.name.replace(/\\.[^.]+$/,'')||'video')+'-compactado.mp4',{type:'video/mp4',lastModified:Date.now()});
-    if(compressed.size>=file.size){showToast('A compactação não reduziu o tamanho. O original será enviado.','ok');return file;}
-    const saved=(file.size-compressed.size)/1024/1024;
-    showToast('Vídeo compactado: '+(file.size/1024/1024).toFixed(1)+' MB → '+(compressed.size/1024/1024).toFixed(1)+' MB (−'+saved.toFixed(1)+' MB).','ok');
+    const baseName=file.name.replace(/\.[^.]+$/,'')||'video';
+    const compressed=new File([data],baseName+'-compactado.mp4',{type:'video/mp4',lastModified:Date.now()});
+    if(compressed.size>=file.size){showToast('A compactação não reduziu o tamanho. O arquivo original será enviado.','ok');return file;}
+    showToast('Compactação concluída: '+(file.size/1048576).toFixed(1)+' MB → '+(compressed.size/1048576).toFixed(1)+' MB.','ok');
     return compressed;
   }catch(error){
     console.error('Falha ao compactar vídeo:',error);
-    if(confirm('Não foi possível compactar este vídeo neste aparelho. Deseja enviar o arquivo original, sem compactação?'))return file;
-    throw new Error('Envio cancelado. O vídeo original foi preservado e não foi enviado.');
+    throw new Error('Não foi possível compactar neste aparelho. Tente novamente ou escolha “Sem compactação — arquivo original”.');
   }finally{
     if(ffmpeg){try{if(inputName)await ffmpeg.deleteFile(inputName);}catch(e){}try{if(outputName)await ffmpeg.deleteFile(outputName);}catch(e){}}
   }
@@ -2528,6 +2540,7 @@ async function persistExerciseLibrary(){
     return true;
   }catch(e){
     console.error('Erro ao salvar a biblioteca de exercícios:',e);
+    showToast(e&&e.message?e.message:'Não foi possível salvar a biblioteca na nuvem.','err');
     return false;
   }
 }
@@ -6915,7 +6928,9 @@ async function submitExerciseForm(){
       if(!isSupportedExerciseMediaFile(videoFile)) throw new Error('Selecione um vídeo ou GIF válido.');
       const maxBytes = 100 * 1024 * 1024;
       if(videoFile.size > maxBytes) throw new Error('Arquivo muito grande (máximo de 100 MB).');
-      const uploadFile=await prepareLibraryVideoForUpload(videoFile);
+      const quality=await chooseLibraryVideoQuality();
+      if(!quality)throw new Error('Envio cancelado. Nenhum vídeo foi enviado.');
+      const uploadFile=await prepareLibraryVideoForUpload(videoFile,quality);
       showToast('Enviando demonstração...', 'ok');
       videoUrl = await uploadToSupabaseStorage(uploadFile);
     }
@@ -6984,7 +6999,9 @@ async function handleLibraryVideoUpload(event, exId){
 
   showToast('Enviando vídeo…', 'ok');
   try{
-    const uploadFile=await prepareLibraryVideoForUpload(file);
+    const quality=await chooseLibraryVideoQuality();
+    if(!quality)return;
+    const uploadFile=await prepareLibraryVideoForUpload(file,quality);
     const url = await uploadToSupabaseStorage(uploadFile);
     const ex = exerciseLibrary.find(x => x.id === exId);
     if(ex) ex.video = url;
@@ -6994,7 +7011,7 @@ async function handleLibraryVideoUpload(event, exId){
     renderLibraryScreen('');
   }catch(e){
     console.error(e);
-    showToast('Erro ao enviar o vídeo.', 'err');
+    showToast(e&&e.message?e.message:'Erro ao enviar o vídeo.', 'err');
   }
 }
 
