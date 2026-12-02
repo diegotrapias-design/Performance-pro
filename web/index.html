@@ -4885,8 +4885,11 @@ async function sendNewWorkoutNotification(){
    const {data,error}=await supabaseClient.functions.invoke('push-notifications',{body:{action:'new_workout_available',athleteId,title,message}});
    if(error)throw error;
    if(!data?.ok)throw new Error(data?.error||'Não foi possível enviar a notificação.');
-   if(Number(data.delivered||0)<1)throw new Error('O atleta ainda não tem notificações ativadas neste aparelho. Nenhuma notificação foi entregue.');
-   showToast('Notificação enviada para '+athleteName+'.','ok');
+   if(Number(data.delivered||0)<1){
+     showToast('Mensagem salva na área do atleta. Para receber também como aviso no aparelho, o atleta precisa ativar as notificações.','ok');
+   }else{
+     showToast('Notificação enviada e mensagem salva na área do atleta: '+athleteName+'.','ok');
+   }
  }catch(e){
    console.error('Falha ao enviar notificação de novo treino:',e);
    showToast(e?.message||'Não foi possível enviar a notificação.','err');
