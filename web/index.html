@@ -2528,8 +2528,8 @@ function renderAthleteWorkoutSession(){
   const resume=document.getElementById('athlete-session-resume');
   const finish=document.getElementById('athlete-session-finish');
   if(!clock||!status)return;
-  const state=session?.status||'idle';
-  if(['running','paused'].includes(state)&&session.startedAt&&Date.now()-Number(session.startedAt)>=2*60*60*1000&&!session.autoFinishing&&Date.now()>Number(session.autoFinishRetryAt||0)){
+  const state=session?.startedByAthlete===true?session.status:'idle';
+  if(session?.startedByAthlete===true&&['running','paused'].includes(state)&&session.startedAt&&Date.now()-Number(session.startedAt)>=2*60*60*1000&&!session.autoFinishing&&Date.now()>Number(session.autoFinishRetryAt||0)){
     void autoFinishAthleteWorkoutAfterTwoHours();
   }
   status.textContent=state==='running'?'TREINO EM ANDAMENTO':state==='paused'?'TREINO PAUSADO':state==='finished'?'TREINO FINALIZADO':'TREINO NÃO INICIADO';
@@ -2547,14 +2547,14 @@ function startAthleteWorkoutClock(){
 }
 function startAthleteWorkoutSession(){
   if(!window.__activeAthleteWorkoutId||!window.__athleteMonitoringId)return;
-  const session={status:'running',elapsedMs:0,resumedAt:Date.now(),startedAt:Date.now()};
+  const session={status:'running',startedByAthlete:true,workoutId:String(window.__activeAthleteWorkoutId),elapsedMs:0,resumedAt:Date.now(),startedAt:Date.now()};
   writeAthleteWorkoutSession(session);
   saveAthleteActiveWorkoutRoute(window.__activeAthleteWorkoutId,document.getElementById('athlete-monitor-date')?.value);
   startAthleteWorkoutClock();
 }
 async function autoFinishAthleteWorkoutAfterTwoHours(){
   const session=readAthleteWorkoutSession();
-  if(!session||!['running','paused'].includes(session.status)||session.autoFinishing)return;
+  if(!session||session.startedByAthlete!==true||String(session.workoutId)!==String(window.__activeAthleteWorkoutId)||!['running','paused'].includes(session.status)||session.autoFinishing)return;
   if(!session.startedAt||Date.now()-Number(session.startedAt)<2*60*60*1000)return;
   session.autoFinishing=true;
   writeAthleteWorkoutSession(session);
@@ -2572,14 +2572,14 @@ async function autoFinishAthleteWorkoutAfterTwoHours(){
 }
 function pauseAthleteWorkoutSession(){
   const session=readAthleteWorkoutSession();
-  if(!session||session.status!=='running')return;
+  if(!session||session.startedByAthlete!==true||session.status!=='running')return;
   session.elapsedMs=athleteWorkoutElapsedMs(session);
   session.resumedAt=null;session.status='paused';
   writeAthleteWorkoutSession(session);renderAthleteWorkoutSession();
 }
 function resumeAthleteWorkoutSession(){
   const session=readAthleteWorkoutSession();
-  if(!session||session.status!=='paused')return;
+  if(!session||session.startedByAthlete!==true||session.status!=='paused')return;
   session.status='running';session.resumedAt=Date.now();
   writeAthleteWorkoutSession(session);startAthleteWorkoutClock();
 }
@@ -2607,7 +2607,7 @@ async function confirmAthleteWorkoutFinish(){
 }
 async function completeAthleteWorkoutSession(options={}){
   const session=readAthleteWorkoutSession();
-  if(!session||!['running','paused'].includes(session.status))return false;
+  if(!session||session.startedByAthlete!==true||String(session.workoutId)!==String(window.__activeAthleteWorkoutId)||!['running','paused'].includes(session.status))return false;
   const elapsed=options.automatic?Math.min(athleteWorkoutElapsedMs(session),2*60*60*1000):athleteWorkoutElapsedMs(session);
   const minutes=Math.max(1,Math.round(elapsed/60000));
   const duration=document.getElementById('athlete-duration');
