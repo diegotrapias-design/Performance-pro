@@ -1809,6 +1809,50 @@ async function uploadToSupabaseStorage(file){
 function isSupportedExerciseMediaFile(file){
   return !!file && (file.type.startsWith('video/') || ['image/gif','image/webp','image/png','image/jpeg'].includes(file.type));
 }
+
+let libraryVideoCompressor=null;
+async function getLibraryVideoCompressor(){
+  if(libraryVideoCompressor)return libraryVideoCompressor;
+  const [{FFmpeg},{toBlobURL}]=await Promise.all([
+    import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/esm/index.js'),
+    import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js')
+  ]);
+  const ffmpeg=new FFmpeg();
+  const base='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd';
+  const coreURL=await toBlobURL(base+'/ffmpeg-core.js','text/javascript');
+  const wasmURL=await toBlobURL(base+'/ffmpeg-core.wasm','application/wasm');
+  await ffmpeg.load({coreURL,wasmURL});
+  libraryVideoCompressor=ffmpeg;
+  return ffmpeg;
+}
+async function prepareLibraryVideoForUpload(file){
+  if(!file||!file.type.startsWith('video/'))return file;
+  const shouldCompress=confirm('Como deseja enviar este vídeo?\\n\\nOK — Compactar para economizar armazenamento (qualidade alta).\\nCancelar — Enviar sem compactar, mantendo o arquivo original.');
+  if(!shouldCompress)return file;
+  showToast('Preparando compactação do vídeo. Aguarde…','ok');
+  let ffmpeg,inputName,outputName;
+  try{
+    ffmpeg=await getLibraryVideoCompressor();
+    const ext=(file.name.split('.').pop()||'mov').toLowerCase().replace(/[^a-z0-9]/g,'')||'mov';
+    inputName='library-input-'+Date.now()+'.'+ext;
+    outputName='library-output-'+Date.now()+'.mp4';
+    await ffmpeg.writeFile(inputName,new Uint8Array(await file.arrayBuffer()));
+    const code=await ffmpeg.exec(['-i',inputName,'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','fast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',outputName]);
+    if(code!==0)throw new Error('O conversor não conseguiu processar este vídeo.');
+    const data=await ffmpeg.readFile(outputName);
+    const compressed=new File([data],(file.name.replace(/\\.[^.]+$/,'')||'video')+'-compactado.mp4',{type:'video/mp4',lastModified:Date.now()});
+    if(compressed.size>=file.size){showToast('A compactação não reduziu o tamanho. O original será enviado.','ok');return file;}
+    const saved=(file.size-compressed.size)/1024/1024;
+    showToast('Vídeo compactado: '+(file.size/1024/1024).toFixed(1)+' MB → '+(compressed.size/1024/1024).toFixed(1)+' MB (−'+saved.toFixed(1)+' MB).','ok');
+    return compressed;
+  }catch(error){
+    console.error('Falha ao compactar vídeo:',error);
+    if(confirm('Não foi possível compactar este vídeo neste aparelho. Deseja enviar o arquivo original, sem compactação?'))return file;
+    throw new Error('Envio cancelado. O vídeo original foi preservado e não foi enviado.');
+  }finally{
+    if(ffmpeg){try{if(inputName)await ffmpeg.deleteFile(inputName);}catch(e){}try{if(outputName)await ffmpeg.deleteFile(outputName);}catch(e){}}
+  }
+}
 function getAthleteMediaStoragePath(url){
   if(!url)return '';
   try{const p=new URL(url,location.href),marker='/storage/v1/object/sign/athlete-media/',i=p.pathname.indexOf(marker);return i<0?'':decodeURIComponent(p.pathname.slice(i+marker.length));}catch(e){return '';}
@@ -6871,8 +6915,9 @@ async function submitExerciseForm(){
       if(!isSupportedExerciseMediaFile(videoFile)) throw new Error('Selecione um vídeo ou GIF válido.');
       const maxBytes = 100 * 1024 * 1024;
       if(videoFile.size > maxBytes) throw new Error('Arquivo muito grande (máximo de 100 MB).');
+      const uploadFile=await prepareLibraryVideoForUpload(videoFile);
       showToast('Enviando demonstração...', 'ok');
-      videoUrl = await uploadToSupabaseStorage(videoFile);
+      videoUrl = await uploadToSupabaseStorage(uploadFile);
     }
 
     if(editingExerciseId){
@@ -6939,7 +6984,8 @@ async function handleLibraryVideoUpload(event, exId){
 
   showToast('Enviando vídeo…', 'ok');
   try{
-    const url = await uploadToSupabaseStorage(file);
+    const uploadFile=await prepareLibraryVideoForUpload(file);
+    const url = await uploadToSupabaseStorage(uploadFile);
     const ex = exerciseLibrary.find(x => x.id === exId);
     if(ex) ex.video = url;
     const saved = await persistExerciseLibrary();
