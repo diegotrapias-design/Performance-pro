@@ -2087,6 +2087,7 @@ async function onAuthChange(user){
     }else if(profile.role === 'athlete'){
       await loadAthletePortal();
       setupCoachPushNotifications();
+      await showAthleteWorkoutNotifications();
     }else{
       throw new Error('Tipo de acesso não reconhecido.');
     }
@@ -4831,6 +4832,36 @@ function openAthletePreview(){
  window.__ppAthletePreviewDayIndex=0;
  renderAthletePreviewTab('routines');
 }
+async function showAthleteWorkoutNotifications(){
+  if(currentProfile?.role!=='athlete'||!currentUser)return;
+  try{
+    const {data:rows,error}=await supabaseClient.from('athlete_notifications')
+      .select('id,title,body,created_at,read_at')
+      .is('read_at',null).order('created_at',{ascending:false}).limit(20);
+    if(error)throw error;
+    if(!rows?.length)return;
+    const safe=x=>escapeHtml(x==null?'':String(x));
+    const overlay=document.createElement('div');
+    overlay.id='athlete-workout-notification-overlay';
+    overlay.style.cssText='position:fixed;inset:0;z-index:10080;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;';
+    overlay.innerHTML='<section style="width:min(100%,520px);max-height:90vh;overflow:auto;background:#17171b;color:#fff;border:1px solid #44444b;border-top:5px solid #c92532;border-radius:18px;padding:22px;box-shadow:0 18px 55px #0009"><div style="font-size:34px;text-align:center">🔔</div><h2 style="margin:5px 0 8px;text-align:center;font-size:21px">Você tem uma nova mensagem do treinador!</h2><p style="margin:0 0 18px;text-align:center;color:#c9cbd0;font-size:13px">Confira o aviso abaixo. Ele ficará disponível até você marcar como lido.</p><div id="athlete-workout-notification-list"></div><button type="button" id="athlete-workout-notification-close" style="width:100%;margin-top:16px;padding:13px;border:0;border-radius:10px;background:#c92532;color:#fff;font-weight:800">Fechar</button></section>';
+    document.body.appendChild(overlay);
+    const list=overlay.querySelector('#athlete-workout-notification-list');
+    list.innerHTML=rows.map(n=>'<article style="background:#242429;border:1px solid #555;border-radius:12px;padding:15px;margin:10px 0"><div style="font-size:11px;color:#c9cbd0;margin-bottom:6px">'+safe(new Date(n.created_at).toLocaleString('pt-BR'))+'</div><h3 style="margin:0 0 9px;color:#ff6677;font-size:16px">'+safe(n.title)+'</h3><p style="margin:0;line-height:1.6;font-size:14px;white-space:pre-wrap">'+safe(n.body)+'</p><button type="button" data-read="'+safe(n.id)+'" style="width:100%;margin-top:14px;padding:11px;border:0;border-radius:9px;background:#fff;color:#171717;font-weight:800">Entendi, marcar como lida</button></article>').join('');
+    list.querySelectorAll('[data-read]').forEach(button=>button.addEventListener('click',async()=>{
+      button.disabled=true;button.textContent='Salvando…';
+      try{
+        const {error}=await supabaseClient.from('athlete_notifications')
+          .update({read_at:new Date().toISOString()}).eq('id',button.dataset.read).is('read_at',null);
+        if(error)throw error;
+        button.closest('article')?.remove();
+        if(!list.querySelector('article'))overlay.remove();
+      }catch(e){button.disabled=false;button.textContent='Tentar novamente';showToast(e.message||'Não foi possível marcar como lida.','err');}
+    }));
+    overlay.querySelector('#athlete-workout-notification-close').onclick=()=>overlay.remove();
+  }catch(e){console.error('Falha ao carregar notificações do atleta:',e);}
+}
+
 async function sendNewWorkoutNotification(){
  const athleteId=String(draft?.id||'');
  const athlete=(athletes||[]).find(x=>String(x.id)===athleteId);
