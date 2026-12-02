@@ -4831,6 +4831,36 @@ function openAthletePreview(){
  window.__ppAthletePreviewDayIndex=0;
  renderAthletePreviewTab('routines');
 }
+async function sendNewWorkoutNotification(){
+ const athleteId=String(draft?.id||'');
+ const athlete=(athletes||[]).find(x=>String(x.id)===athleteId);
+ if(!athleteId||!athlete){showToast('Não foi possível identificar o atleta desta rotina.','err');return;}
+ const dayIndex=Math.max(0,Math.min((draft?.trainingPlan?.days||[]).length-1,Number(window.__ppAthletePreviewDayIndex)||0));
+ const day=(draft?.trainingPlan?.days||[])[dayIndex]||{};
+ const kind=String(day.type||'').toLowerCase();
+ let title='SEU NOVO TREINO ESTÁ DISPONÍVEL! 🏆';
+ let message='Uma nova etapa da sua evolução começa agora. Acesse seu treino, mantenha a disciplina e lembre-se: o resultado é consequência da dedicação diária. 🔥';
+ if(kind.includes('muscula')){
+   title='NOVO TREINO LIBERADO! 💪';
+   message='Sua próxima etapa começa agora! Seu novo treino já está disponível. Prepare-se, mantenha o foco e dê o seu melhor em cada série. A evolução é construída treino após treino. Bora pra cima! 🔥';
+ }else if(kind.includes('funcional')){
+   title='NOVO DESAFIO NA ÁREA! ⚡';
+   message='Seu novo treino já está disponível! É hora de desafiar seus limites, desenvolver suas capacidades e mostrar sua evolução. Cada movimento conta. Vamos com tudo! 🚀';
+ }
+ const athleteName=athlete.full_name||athlete.name||'atleta';
+ if(!window.confirm('Enviar uma notificação para '+athleteName+'?\n\n'+title+'\n\n'+message))return;
+ try{
+   showToast('Enviando notificação…');
+   const {data,error}=await supabaseClient.functions.invoke('push-notifications',{body:{action:'new_workout_available',athleteId,title,message}});
+   if(error)throw error;
+   if(!data?.ok)throw new Error(data?.error||'Não foi possível enviar a notificação.');
+   if(Number(data.delivered||0)<1)throw new Error('O atleta ainda não tem notificações ativadas neste aparelho. Nenhuma notificação foi entregue.');
+   showToast('Notificação enviada para '+athleteName+'.','ok');
+ }catch(e){
+   console.error('Falha ao enviar notificação de novo treino:',e);
+   showToast(e?.message||'Não foi possível enviar a notificação.','err');
+ }
+}
 function renderAthletePreviewTab(tab){
  const a=draft||{},days=a.trainingPlan?.days||[],extras=a.trainingPlan?.extraWorkouts||[];
  const h=document.getElementById('athlete-preview-host');if(!h)return;
@@ -4838,7 +4868,7 @@ function renderAthletePreviewTab(tab){
  const safe=x=>escapeHtml(x==null?'':String(x));
  const nav='<div class="pp-preview-tabs"><button type="button" class="'+(tab==='routines'?'active':'')+'" onclick="renderAthletePreviewTab(\'routines\')">Rotinas</button><button type="button" class="'+(tab==='extras'?'active':'')+'" onclick="renderAthletePreviewTab(\'extras\')">Treinos extras</button></div>';
  const returnBar='<div class="pp-preview-returnbar"><button type="button" onclick="backFromAthletePreview()">← '+(window.__ppAthletePreviewMode==='athlete'?'Voltar ao treino':'Voltar ao perfil')+'</button></div>';
- const actionBar=window.__ppAthleteTrainingViewActions&&window.__ppAthletePreviewMode==='coach'?'<div class="pp-preview-actions"><button type="button" onclick="window.__ppReturnToTrainingView=true;closeAthletePreview();window.__ppAthleteTrainingViewActions=false;setAthleteMode(\'edit-treino\')">✏️ Editar treino</button><button type="button" onclick="window.__ppAthletePreviewMode=\'athlete\';renderAthletePreviewTab(window.__ppAthletePreviewTab||\'routines\')">👁 Visualizar como atleta</button><button type="button" onclick="closeAthletePreview();window.__ppReturnToTrainingView=true;toggleCoachMonitoring(\''+(a.id||'')+'\')">📊 Monitoramento</button><button type="button" onclick="closeAthletePreview();window.__ppReturnToTrainingView=true;goSaltoForAthlete(\''+(a.id||'')+'\')">🦘 Registrar salto</button></div>':'';
+ const actionBar=window.__ppAthleteTrainingViewActions&&window.__ppAthletePreviewMode==='coach'?'<div class="pp-preview-actions"><button type="button" onclick="window.__ppReturnToTrainingView=true;closeAthletePreview();window.__ppAthleteTrainingViewActions=false;setAthleteMode(\'edit-treino\')">✏️ Editar treino</button><button type="button" onclick="window.__ppAthletePreviewMode=\'athlete\';renderAthletePreviewTab(window.__ppAthletePreviewTab||\'routines\')">👁 Visualizar como atleta</button><button type="button" onclick="closeAthletePreview();window.__ppReturnToTrainingView=true;toggleCoachMonitoring(\''+(a.id||'')+'\')">📊 Monitoramento</button><button type="button" onclick="closeAthletePreview();window.__ppReturnToTrainingView=true;goSaltoForAthlete(\''+(a.id||'')+'\')">🦘 Registrar salto</button><button type="button" onclick="sendNewWorkoutNotification()">🔔 Enviar notificação de novo treino</button></div>':'';
 
  let content='';
  if(tab==='routines'){
