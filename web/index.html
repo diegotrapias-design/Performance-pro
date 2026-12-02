@@ -4839,13 +4839,13 @@ async function sendNewWorkoutNotification(){
  const day=(draft?.trainingPlan?.days||[])[dayIndex]||{};
  const kind=String(day.type||'').toLowerCase();
  let title='SEU NOVO TREINO ESTÁ DISPONÍVEL! 🏆';
- let message='Uma nova etapa da sua evolução começa agora. Acesse seu treino, mantenha a disciplina e lembre-se: o resultado é consequência da dedicação diária. 🔥';
+ let message='Uma nova etapa da sua evolução começa agora. Acesse seu treino, mantenha a disciplina e lembre-se: o resultado é consequência da dedicação diária. 🔥 Não se esqueça de conferir também os treinos extras! Pra cima! 📈🚀';
  if(kind.includes('muscula')){
    title='NOVO TREINO LIBERADO! 💪';
-   message='Sua próxima etapa começa agora! Seu novo treino já está disponível. Prepare-se, mantenha o foco e dê o seu melhor em cada série. A evolução é construída treino após treino. Bora pra cima! 🔥';
+   message='Sua próxima etapa começa agora! Seu novo treino já está disponível. Prepare-se, mantenha o foco e dê o seu melhor em cada série. A evolução é construída treino após treino. Bora pra cima! 🔥 Não se esqueça de conferir também os treinos extras! Pra cima! 📈🚀';
  }else if(kind.includes('funcional')){
    title='NOVO DESAFIO NA ÁREA! ⚡';
-   message='Seu novo treino já está disponível! É hora de desafiar seus limites, desenvolver suas capacidades e mostrar sua evolução. Cada movimento conta. Vamos com tudo! 🚀';
+   message='Seu novo treino já está disponível! É hora de desafiar seus limites, desenvolver suas capacidades e mostrar sua evolução. Cada movimento conta. Vamos com tudo! 🚀 Não se esqueça de conferir também os treinos extras! Pra cima! 📈🚀';
  }
  const athleteName=athlete.full_name||athlete.name||'atleta';
  if(!window.confirm('Enviar uma notificação para '+athleteName+'?\n\n'+title+'\n\n'+message))return;
