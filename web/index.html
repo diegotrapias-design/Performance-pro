@@ -1842,27 +1842,42 @@ async function prepareLibraryVideoForUpload(file,quality){
   if(!file||!file.type.startsWith('video/')||quality==='original')return file;
   const settings={high:{crf:'20',label:'alta qualidade'},balanced:{crf:'23',label:'equilibrada'},compact:{crf:'26',label:'mais compacta'}};
   const selected=settings[quality]||settings.balanced;
-  showToast('Compactando vídeo em '+selected.label+'. Aguarde…','ok');
-  let ffmpeg,inputName,outputName;
+  showToast('Preparando vídeo em '+selected.label+'. Aguarde…','ok');
+  let ffmpeg,inputName,outputName,timeoutId;
   try{
-    ffmpeg=await getLibraryVideoCompressor();
-    const ext=(file.name.split('.').pop()||'mov').toLowerCase().replace(/[^a-z0-9]/g,'')||'mov';
-    inputName='library-input-'+Date.now()+'.'+ext;
-    outputName='library-output-'+Date.now()+'.mp4';
-    await ffmpeg.writeFile(inputName,new Uint8Array(await file.arrayBuffer()));
-    const code=await ffmpeg.exec(['-i',inputName,'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf',selected.crf,'-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',outputName]);
-    if(code!==0)throw new Error('O conversor não conseguiu processar este vídeo.');
-    const data=await ffmpeg.readFile(outputName);
-    const baseName=file.name.replace(/\.[^.]+$/,'')||'video';
-    const compressed=new File([data],baseName+'-compactado.mp4',{type:'video/mp4',lastModified:Date.now()});
-    if(compressed.size>=file.size){showToast('A compactação não reduziu o tamanho. O arquivo original será enviado.','ok');return file;}
-    showToast('Compactação concluída: '+(file.size/1048576).toFixed(1)+' MB → '+(compressed.size/1048576).toFixed(1)+' MB.','ok');
-    return compressed;
+    const compressionTask=(async()=>{
+      ffmpeg=await getLibraryVideoCompressor();
+      const ext=(file.name.split('.').pop()||'mov').toLowerCase().replace(/[^a-z0-9]/g,'')||'mov';
+      inputName='library-input-'+Date.now()+'.'+ext;
+      outputName='library-output-'+Date.now()+'.mp4';
+      await ffmpeg.writeFile(inputName,new Uint8Array(await file.arrayBuffer()));
+      const code=await ffmpeg.exec(['-i',inputName,'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf',selected.crf,'-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',outputName]);
+      if(code!==0)throw new Error('O conversor não conseguiu processar este vídeo.');
+      const data=await ffmpeg.readFile(outputName);
+      const baseName=file.name.replace(/\.[^.]+$/,'')||'video';
+      const compressed=new File([data],baseName+'-compactado.mp4',{type:'video/mp4',lastModified:Date.now()});
+      if(compressed.size>=file.size){showToast('A compactação não reduziu o tamanho. O arquivo original será enviado.','ok');return file;}
+      showToast('Compactação concluída: '+(file.size/1048576).toFixed(1)+' MB → '+(compressed.size/1048576).toFixed(1)+' MB.','ok');
+      return compressed;
+    })();
+    return await Promise.race([
+      compressionTask,
+      new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('A compactação demorou mais que o esperado.')),45000);})
+    ]);
   }catch(error){
-    console.error('Falha ao compactar vídeo:',error);
-    throw new Error('Não foi possível compactar neste aparelho. Tente novamente ou escolha “Sem compactação — arquivo original”.');
+    console.error('Falha ao compactar vídeo; enviando arquivo original:',error);
+    if(ffmpeg){
+      try{ffmpeg.terminate();}catch(e){}
+      if(libraryVideoCompressor===ffmpeg)libraryVideoCompressor=null;
+    }
+    showToast('Compactação indisponível neste aparelho. O vídeo original será enviado.','ok');
+    return file;
   }finally{
-    if(ffmpeg){try{if(inputName)await ffmpeg.deleteFile(inputName);}catch(e){}try{if(outputName)await ffmpeg.deleteFile(outputName);}catch(e){}}
+    if(timeoutId)clearTimeout(timeoutId);
+    if(ffmpeg){
+      try{if(inputName)await ffmpeg.deleteFile(inputName);}catch(e){}
+      try{if(outputName)await ffmpeg.deleteFile(outputName);}catch(e){}
+    }
   }
 }
 function getAthleteMediaStoragePath(url){
