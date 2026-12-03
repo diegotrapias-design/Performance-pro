@@ -3847,14 +3847,14 @@ function buildMonitoringCharts(rows,athleteView=false){
     <h3>📋Histórico de registros</h3>
     <div class="athlete-cmj-history-wrap">
       <table>
-        <thead><tr><th>Data da sessão</th><th>CMJ<br>(cm)</th><th>PSE</th><th>Tempo</th><th>Salto pós<br>(cm)</th><th>Variação<br>(cm)</th></tr></thead>
+        <thead><tr><th>Data da sessão</th><th>Tempo</th><th>PSE</th><th>CMJ<br>(cm)</th><th>CMJ pós sessão<br>(cm)</th><th>Variação<br>(cm)</th></tr></thead>
         <tbody>${historyRows.length?historyRows.slice().reverse().map(r=>{
           const raw=String(r.session_date||'').slice(0,10),parts=raw.split('-');
           const date=parts.length===3&&parts[0].length===4?`${parts[2]}/${parts[1]}/${parts[0]}`:'Sem data';
           const preValue=r.jump_pre_cm==null?null:Number(r.jump_pre_cm),postValue=r.jump_post_cm==null?null:Number(r.jump_post_cm);
           const delta=preValue!=null&&postValue!=null?postValue-preValue:null;
           const fmt=v=>v==null?'—':v.toFixed(1);
-          return `<tr><td>${escapeHtml(date)}</td><td class="pre">${fmt(preValue)}</td><td>${r.pse==null?'—':Number(r.pse).toFixed(1)}</td><td>${r.duration_min==null?'—':escapeHtml(String(r.duration_min))+' min'}</td><td class="post">${fmt(postValue)}</td><td class="delta ${delta==null?'':delta>=0?'positive':'negative'}">${delta==null?'—':(delta>0?'+':'')+delta.toFixed(1)}</td></tr>`;
+          return `<tr><td>${escapeHtml(date)}</td><td>${r.duration_min==null?'—':escapeHtml(String(r.duration_min))+' min'}</td><td>${r.pse==null?'—':Number(r.pse).toFixed(1)}</td><td class="pre">${fmt(preValue)}</td><td class="post">${fmt(postValue)}</td><td class="delta ${delta==null?'':delta>=0?'positive':'negative'}">${delta==null?'—':(delta>0?'+':'')+delta.toFixed(1)}</td></tr>`;
         }).join(''):'<tr><td colspan="6" class="empty">Nenhum registro disponível.</td></tr>'}</tbody>
       </table>
     </div>
