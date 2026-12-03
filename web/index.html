@@ -476,6 +476,9 @@ window.handleLogin = async function(event){
   .athlete-workout-progress-history-wrap table{width:100%;min-width:480px;border-collapse:collapse;table-layout:fixed;font-size:clamp(13px,3.5vw,18px);}
   .athlete-workout-progress-history-wrap th{position:sticky;top:0;z-index:2;background:#29292f;color:#c9cbd0;text-align:left;padding:16px 12px;font-size:clamp(13px,3.5vw,18px);font-weight:800;line-height:1.35;white-space:nowrap;}
   .athlete-workout-progress-history-wrap td{padding:17px 12px;border-top:3px solid #d8d8dd;color:#29292f;background:#fff;font-weight:700;line-height:1.35;white-space:nowrap;}
+  /* Garante contraste do texto do histórico no painel do atleta, inclusive com estilos globais/tema. */
+  #athlete-progress .athlete-workout-progress-history-wrap th{color:#c9cbd0!important;background:#29292f!important;}
+  #athlete-progress .athlete-workout-progress-history-wrap td{color:#29292f!important;background:#fff!important;}
   .athlete-workout-progress-history-wrap th:first-child,.athlete-workout-progress-history-wrap td:first-child{width:38%;}
   .athlete-workout-progress-history-wrap th:nth-child(2),.athlete-workout-progress-history-wrap td:nth-child(2){width:38%;}
   .athlete-workout-progress-history-wrap th:last-child,.athlete-workout-progress-history-wrap td:last-child{width:24%;text-align:center;font-weight:800;}
