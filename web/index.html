@@ -471,11 +471,13 @@ window.handleLogin = async function(event){
   .athlete-workout-progress-chart-wrap{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain;}
   .athlete-workout-progress-history{margin-top:16px;padding-top:12px;border-top:1px solid #44444b;}
   .athlete-workout-progress-history h4{margin:0 0 10px;font-size:14px;color:#29292f;}
-  .athlete-workout-progress-history-wrap{width:100%;max-height:260px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior-y:contain;border:1px solid #44444b;border-radius:10px;background:#fff;}
-  .athlete-workout-progress-history table{width:100%;border-collapse:collapse;font-size:13px;}
-  .athlete-workout-progress-history th{position:sticky;top:0;z-index:2;background:#29292f;color:#c9cbd0;text-align:left;padding:10px;}
-  .athlete-workout-progress-history td{padding:10px;border-top:1px solid #d8d8dd;color:#29292f;background:#fff;font-weight:600;}
-  .athlete-workout-progress-history td:last-child{text-align:center;font-weight:800;}
+  .athlete-workout-progress-history-wrap{width:100%;max-height:320px;overflow-y:auto;overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior-y:contain;border:2px solid #44444b;border-radius:16px;background:#fff;}
+  .athlete-workout-progress-history-wrap table{width:100%;min-width:100%;border-collapse:collapse;table-layout:fixed;font-size:clamp(13px,3.5vw,18px);}
+  .athlete-workout-progress-history-wrap th{position:sticky;top:0;z-index:2;background:#29292f;color:#c9cbd0;text-align:left;padding:16px 12px;font-size:clamp(13px,3.5vw,18px);font-weight:800;line-height:1.35;}
+  .athlete-workout-progress-history-wrap td{padding:17px 12px;border-top:3px solid #d8d8dd;color:#29292f;background:#fff;font-weight:700;line-height:1.35;overflow-wrap:anywhere;}
+  .athlete-workout-progress-history-wrap th:first-child,.athlete-workout-progress-history-wrap td:first-child{width:40%;}
+  .athlete-workout-progress-history-wrap th:nth-child(2),.athlete-workout-progress-history-wrap td:nth-child(2){width:38%;}
+  .athlete-workout-progress-history-wrap th:last-child,.athlete-workout-progress-history-wrap td:last-child{width:22%;text-align:center;font-weight:800;}
   .athlete-cmj-history-wrap{width:100%;max-height:360px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior-y:contain;border:1px solid #44444b;border-radius:10px;}
   .athlete-cmj-history th{position:sticky;top:0;z-index:2;}
   .athlete-cmj-history table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;}
@@ -3705,7 +3707,7 @@ function buildAthleteStrengthMonitoringVisual(rows){
     const p=String(r.session_date||'').slice(0,10).split('-'),date=p.length===3?p[2]+'/'+p[1]+'/'+p[0]:'Sem data';
     return '<tr><td>'+escapeHtml(date)+'</td><td>'+(r.duration_min==null?'—':escapeHtml(String(r.duration_min))+' min')+'</td><td>'+(r.pse==null?'—':Number(r.pse).toFixed(1))+'</td></tr>';
   }).join('');
-  const historyTable='<div class="profile-card"><h3>📋 Histórico de registros</h3><div class="athlete-workout-progress-history-wrap"><table><thead><tr><th>Data</th><th>Tempo de treino</th><th>PSE</th></tr></thead><tbody>'+history+'</tbody></table></div></div>';
+  const historyTable='<div class="profile-card"><h3>📋 Histórico de registros</h3><div class="athlete-workout-progress-history"><div class="athlete-workout-progress-history-wrap"><table><thead><tr><th>Data</th><th>Tempo de treino</th><th>PSE</th></tr></thead><tbody>'+history+'</tbody></table></div></div></div>';
   return durationChart+historyTable;
 }
 function isAthleteFunctionalProfile(){
@@ -3721,7 +3723,7 @@ function buildAthleteMonitoringVisual(rows,type){
   if(type!=='extra')return isAthleteStrengthTrainingProfile()?buildAthleteStrengthMonitoringVisual(rows):isAthleteFunctionalProfile()?buildAthleteFunctionalMonitoringVisual(rows):buildMonitoringCharts((rows||[]).slice().reverse(),true);
   const workouts=window.__athleteWorkouts||[];
   const extraIds=new Set(workouts.filter(w=>String(w.title||'').startsWith('[EXTRA] ')).map(w=>String(w.id)));
-  const weeks=new Map(),sessionsByDate=new Map();
+  const sessionsByDate=new Map();
   (rows||[]).filter(row=>!row.progress_cleared).forEach(row=>{
     const completed=Array.isArray(row.completed_workout_ids)?row.completed_workout_ids:[];
     const count=completed.filter(id=>extraIds.has(String(id))).length;
@@ -3730,26 +3732,21 @@ function buildAthleteMonitoringVisual(rows,type){
     const date=new Date(dateText+'T12:00:00');
     if(Number.isNaN(date.getTime()))return;
     sessionsByDate.set(dateText,(sessionsByDate.get(dateText)||0)+count);
-    const monday=new Date(date);monday.setDate(date.getDate()-((date.getDay()+6)%7));
-    const key=monday.getFullYear()+'-'+String(monday.getMonth()+1).padStart(2,'0')+'-'+String(monday.getDate()).padStart(2,'0');
-    weeks.set(key,(weeks.get(key)||0)+count);
+
   });
-  const entries=[...weeks.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
-  const visible=entries.slice(-8);
+  const visible=[...sessionsByDate.entries()].sort((a,b)=>a[0].localeCompare(b[0])).slice(-31);
   let weeklyChart='<div class="empty-state">O progresso semanal dos treinos extras aparecerá quando houver treinos extras concluídos.</div>';
   if(visible.length){
     const max=Math.max(1,...visible.map(x=>x[1]));
-    const chartWidth=Math.max(560,visible.length*82+70),base=220,plot=165,left=42,slot=(chartWidth-70)/visible.length,bar=Math.min(42,slot*.58);
-    const bars=visible.map(([key,value],i)=>{
+    const chartWidth=Math.max(560,visible.length*76+78),base=220,plot=165,left=42,slot=(chartWidth-66)/visible.length,bar=Math.min(38,slot*.58);
+    const bars=visible.map(([dateText,value],i)=>{
       const x=left+i*slot+(slot-bar)/2,height=value/max*plot,y=base-height;
-      const d=new Date(key+'T12:00:00');d.setDate(d.getDate()+6);
-      const end=String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
-      const start=key.slice(8,10)+'/'+key.slice(5,7);
-      return '<rect x="'+x+'" y="'+y+'" width="'+bar+'" height="'+height+'" rx="5" fill="#c92532"><title>Semana '+start+' a '+end+': '+value+' treino(s) extra(s) concluído(s)</title></rect><text x="'+(x+bar/2)+'" y="'+(y-7)+'" fill="currentColor" font-size="14" text-anchor="middle">'+value+'</text><text x="'+(x+bar/2)+'" y="247" fill="currentColor" font-size="11" text-anchor="middle">'+start+'</text>';
+      const parts=dateText.split('-'),label=parts.length===3?parts[2]+'/'+parts[1]:dateText;
+      return '<rect x="'+x+'" y="'+y+'" width="'+bar+'" height="'+height+'" rx="5" fill="#c92532"><title>'+label+': '+value+' treino(s) extra(s) concluído(s)</title></rect><text x="'+(x+bar/2)+'" y="'+(y-7)+'" fill="currentColor" font-size="13" font-weight="700" text-anchor="middle">'+value+'</text><text x="'+(x+bar/2)+'" y="247" fill="currentColor" font-size="11" text-anchor="middle">'+label+'</text>';
     }).join('');
     const grid=[0,1,2,3].map(i=>{const y=base-i*plot/3;return '<line x1="'+left+'" y1="'+y+'" x2="'+(chartWidth-18)+'" y2="'+y+'" stroke="currentColor" opacity=".12"/><text x="33" y="'+(y+4)+'" fill="currentColor" font-size="12" text-anchor="end">'+Math.round(max*i/3)+'</text>';}).join('');
     const total=visible.reduce((sum,x)=>sum+x[1],0);
-    weeklyChart='<p class="muted">Treinos extras concluídos por semana · Total nas semanas exibidas: <b>'+total+'</b></p><div class="athlete-workout-progress-chart-wrap"><svg viewBox="0 0 '+chartWidth+' 265" style="display:block;width:'+chartWidth+'px;max-width:none;height:auto" role="img" aria-label="Progresso semanal dos treinos extras">'+grid+bars+'</svg></div>';
+    weeklyChart='<p class="muted">Treinos extras concluídos por dia · Total nos dias exibidos: <b>'+total+'</b></p><div class="athlete-workout-progress-chart-wrap"><svg viewBox="0 0 '+chartWidth+' 265" style="display:block;width:'+chartWidth+'px;max-width:none;height:auto" role="img" aria-label="Treinos extras concluídos por data">'+grid+bars+'</svg></div>';
   }
   const sessionEntries=(rows||[]).filter(row=>!row.progress_cleared&&(()=>{
     const completed=Array.isArray(row.completed_workout_ids)?row.completed_workout_ids:[];
@@ -3789,7 +3786,7 @@ function buildAthleteMonitoringVisual(rows,type){
       const dateLabel=parts.length===3?parts[2]+'/'+parts[1]+'/'+parts[0]:escapeHtml(String(row.session_date));
       return '<tr><td>'+dateLabel+'</td><td>'+(row.duration_min==null?'—':escapeHtml(String(row.duration_min))+' min')+'</td><td>'+(row.pse==null?'—':escapeHtml(String(row.pse)))+'</td></tr>';
     }).join('');
-    dateChart='<div class="athlete-workout-progress-history"><div class="athlete-workout-progress-history-wrap"><table><thead><tr><th>Data</th><th>Tempo da sessão</th><th>PSE</th></tr></thead><tbody>'+sessionRows+'</tbody></table></div></div>';
+    dateChart=chartWidthLabel+'<div class="athlete-workout-progress-history"><div class="athlete-workout-progress-history-wrap"><table><thead><tr><th>Data</th><th>Tempo da sessão</th><th>PSE</th></tr></thead><tbody>'+sessionRows+'</tbody></table></div></div>';
   }
   return '<div class="profile-card"><h3>⚡ Frequência semanal — treinos extras</h3>'+weeklyChart+'</div><div class="profile-card"><h3>📅 Registro de sessões por data — treinos extras</h3>'+dateChart+'</div>';
 }
