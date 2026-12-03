@@ -468,19 +468,20 @@ window.handleLogin = async function(event){
   .athlete-cmj-history{margin-top:22px;padding-top:16px;border-top:1px solid #44444b;color:#f8f8f8;}
   .athlete-cmj-history h3{font-size:17px;font-weight:800;margin:0 0 12px;color:#c92532;}
   .athlete-cmj-chart-wrap{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain;}
-  .athlete-workout-progress-chart-wrap{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain;}
-  .athlete-workout-progress-history{margin-top:16px;padding-top:12px;border-top:1px solid #44444b;}
+  .athlete-workout-progress-chart-wrap{display:block;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:thin;}
+  #athlete-progress .athlete-workout-progress-chart-wrap svg,#athlete-progress .athlete-cmj-chart-wrap svg{display:block;max-width:none!important;height:auto;flex:none;}
+  .athlete-workout-progress-history{margin-top:16px;padding-top:12px;border-top:1px solid #44444b;min-width:0;}
   .athlete-workout-progress-history h4{margin:0 0 10px;font-size:14px;color:#29292f;}
-  .athlete-workout-progress-history-wrap{width:100%;max-height:320px;overflow-y:auto;overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior-y:contain;border:2px solid #44444b;border-radius:16px;background:#fff;}
-  .athlete-workout-progress-history-wrap table{width:100%;min-width:100%;border-collapse:collapse;table-layout:fixed;font-size:clamp(13px,3.5vw,18px);}
-  .athlete-workout-progress-history-wrap th{position:sticky;top:0;z-index:2;background:#29292f;color:#c9cbd0;text-align:left;padding:16px 12px;font-size:clamp(13px,3.5vw,18px);font-weight:800;line-height:1.35;}
-  .athlete-workout-progress-history-wrap td{padding:17px 12px;border-top:3px solid #d8d8dd;color:#29292f;background:#fff;font-weight:700;line-height:1.35;overflow-wrap:anywhere;}
-  .athlete-workout-progress-history-wrap th:first-child,.athlete-workout-progress-history-wrap td:first-child{width:40%;}
+  .athlete-workout-progress-history-wrap{display:block;width:100%;max-width:100%;max-height:320px;overflow-y:auto;overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior:contain;border:2px solid #44444b;border-radius:16px;background:#fff;}
+  .athlete-workout-progress-history-wrap table{width:100%;min-width:480px;border-collapse:collapse;table-layout:fixed;font-size:clamp(13px,3.5vw,18px);}
+  .athlete-workout-progress-history-wrap th{position:sticky;top:0;z-index:2;background:#29292f;color:#c9cbd0;text-align:left;padding:16px 12px;font-size:clamp(13px,3.5vw,18px);font-weight:800;line-height:1.35;white-space:nowrap;}
+  .athlete-workout-progress-history-wrap td{padding:17px 12px;border-top:3px solid #d8d8dd;color:#29292f;background:#fff;font-weight:700;line-height:1.35;white-space:nowrap;}
+  .athlete-workout-progress-history-wrap th:first-child,.athlete-workout-progress-history-wrap td:first-child{width:38%;}
   .athlete-workout-progress-history-wrap th:nth-child(2),.athlete-workout-progress-history-wrap td:nth-child(2){width:38%;}
-  .athlete-workout-progress-history-wrap th:last-child,.athlete-workout-progress-history-wrap td:last-child{width:22%;text-align:center;font-weight:800;}
-  .athlete-cmj-history-wrap{width:100%;max-height:360px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior-y:contain;border:1px solid #44444b;border-radius:10px;}
-  .athlete-cmj-history th{position:sticky;top:0;z-index:2;}
-  .athlete-cmj-history table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;}
+  .athlete-workout-progress-history-wrap th:last-child,.athlete-workout-progress-history-wrap td:last-child{width:24%;text-align:center;font-weight:800;}
+  .athlete-cmj-history-wrap{display:block;width:100%;max-width:100%;max-height:360px;overflow-y:auto;overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior:contain;border:1px solid #44444b;border-radius:10px;}
+  .athlete-cmj-history th{position:sticky;top:0;z-index:2;white-space:nowrap;}
+  .athlete-cmj-history table{width:100%;min-width:680px;table-layout:fixed;border-collapse:collapse;font-size:13px;}
   .athlete-cmj-history th{background:#29292f;color:#c9cbd0;font-size:11px;letter-spacing:.04em;font-weight:800;padding:10px 4px;text-align:center;}
   .athlete-cmj-history td{padding:12px 4px;text-align:center;border-top:1px solid #38383f;font-weight:700;color:#f8f8f8;overflow-wrap:anywhere;}
   .athlete-cmj-history td:first-child{font-weight:500;color:#b7b7bd;font-size:12px;}
@@ -489,7 +490,8 @@ window.handleLogin = async function(event){
   .athlete-cmj-history td.delta{color:#c92532;}
   .athlete-cmj-history td.delta.positive{color:#83d6a3;}
   .athlete-cmj-history td.empty{color:#b7b7bd;font-weight:500;}
-  @media(max-width:380px){.athlete-cmj-history table{font-size:12px}.athlete-cmj-history th{font-size:10px}.athlete-cmj-history td{padding:10px 2px}.athlete-cmj-history td:first-child{font-size:11px}}
+  .athlete-cmj-history-wrap th,.athlete-cmj-history-wrap td{white-space:nowrap;padding-left:8px;padding-right:8px;}
+  @media(max-width:380px){.athlete-cmj-history table{font-size:12px}.athlete-cmj-history th{font-size:10px}.athlete-cmj-history td{padding:10px 6px}.athlete-cmj-history td:first-child{font-size:11px}}
 
   /* Ajustes de enquadramento e controles da área do atleta em telas estreitas */
   html,body{max-width:100%;overflow-x:hidden;}
@@ -3752,7 +3754,7 @@ function buildAthleteMonitoringVisual(rows,type){
     const completed=Array.isArray(row.completed_workout_ids)?row.completed_workout_ids:[];
     return !!row.session_date&&completed.some(id=>extraIds.has(String(id)));
   })()).sort((a,b)=>String(a.session_date).localeCompare(String(b.session_date))).slice(-12);
-  let dateChart='<div class="empty-state">O gráfico por sessão aparecerá quando houver registros de treinos extras concluídos com data, duração e PSE.</div>';
+  let dateChart='<div class="athlete-workout-progress-history"><div class="empty-state">Os registros de sessões dos treinos extras aparecerão aqui quando houver sessões concluídas.</div></div>';
   if(sessionEntries.length){
     const maxDuration=Math.max(30,...sessionEntries.map(r=>Number(r.duration_min)||0));
     const chartWidth=Math.max(620,sessionEntries.length*82+110),left=54,right=54,top=30,base=232,plot=172;
@@ -3780,13 +3782,12 @@ function buildAthleteMonitoringVisual(rows,type){
       const parts=String(row.session_date).slice(0,10).split('-');
       return '<text x="'+xAt(i)+'" y="253" fill="currentColor" font-size="11" text-anchor="middle">'+(parts.length===3?parts[2]+'/'+parts[1]:escapeHtml(String(row.session_date)))+'</text>';
     }).join('');
-    const chartWidthLabel='<svg viewBox="0 0 '+chartWidth+' 290" style="display:block;width:'+chartWidth+'px;max-width:none;height:auto" role="img" aria-label="Duração e PSE por sessão de treino extra"><rect x="75" y="7" width="20" height="8" rx="2" fill="#c92532"/><text x="101" y="15" fill="currentColor" font-size="12">Duração (min)</text><line x1="260" y1="11" x2="286" y2="11" stroke="#efa63b" stroke-width="3"/><circle cx="273" cy="11" r="4" fill="#efa63b"/><text x="293" y="15" fill="currentColor" font-size="12">PSE</text>'+grid+bars+pseLine+pseDots+dates+'<text x="12" y="135" fill="currentColor" font-size="12" transform="rotate(-90 12 135)" text-anchor="middle">Duração (min)</text><text x="'+(chartWidth-8)+'" y="135" fill="#c98216" font-size="12" transform="rotate(90 '+(chartWidth-8)+' 135)" text-anchor="middle">PSE (0–10)</text></svg>';
     const sessionRows=sessionEntries.slice().reverse().map(row=>{
       const parts=String(row.session_date).slice(0,10).split('-');
       const dateLabel=parts.length===3?parts[2]+'/'+parts[1]+'/'+parts[0]:escapeHtml(String(row.session_date));
       return '<tr><td>'+dateLabel+'</td><td>'+(row.duration_min==null?'—':escapeHtml(String(row.duration_min))+' min')+'</td><td>'+(row.pse==null?'—':escapeHtml(String(row.pse)))+'</td></tr>';
     }).join('');
-    dateChart=chartWidthLabel+'<div class="athlete-workout-progress-history"><div class="athlete-workout-progress-history-wrap"><table><thead><tr><th>Data</th><th>Tempo da sessão</th><th>PSE</th></tr></thead><tbody>'+sessionRows+'</tbody></table></div></div>';
+    dateChart='<div class="athlete-workout-progress-history"><div class="athlete-workout-progress-history-wrap"><table><thead><tr><th>Data</th><th>Tempo da sessão</th><th>PSE</th></tr></thead><tbody>'+sessionRows+'</tbody></table></div></div>';
   }
   return '<div class="profile-card"><h3>⚡ Frequência semanal — treinos extras</h3>'+weeklyChart+'</div><div class="profile-card"><h3>📅 Registro de sessões por data — treinos extras</h3>'+dateChart+'</div>';
 }
