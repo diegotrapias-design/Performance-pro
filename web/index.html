@@ -3676,7 +3676,7 @@ function isAthleteStrengthTrainingProfile(){
   const regular=(window.__athleteWorkouts||[]).filter(w=>!String(w.title||'').startsWith('[EXTRA] '));
   if(!regular.length)return false;
   const types=regular.map(w=>String(w.routine_type||'').toLowerCase());
-  return types.every(type=>type==='musculacao'||type==='funcional_musculacao');
+  return types.every(type=>type==='musculacao');
 }
 function buildAthleteStrengthMonitoringVisual(rows){
   const valid=(rows||[]).filter(r=>!r.progress_cleared&&(r.duration_min!=null||r.pse!=null))
@@ -3684,39 +3684,31 @@ function buildAthleteStrengthMonitoringVisual(rows){
   if(!valid.length)return '<div class="empty-state">Os gráficos de musculação aparecerão quando houver registros de duração do treino ou PSE.</div>';
   const chartRows=valid.slice(-12);
   const maxDuration=Math.max(30,...chartRows.map(r=>Number(r.duration_min)||0));
-  const chartWidth=Math.max(620,chartRows.length*82+110),left=58,right=58,top=32,base=232,plot=172;
+  const chartWidth=Math.max(620,chartRows.length*82+110),left=58,right=30,top=32,base=232,plot=172;
   const slot=(chartWidth-left-right)/chartRows.length,bar=Math.min(38,slot*.52);
   const xAt=i=>left+i*slot+slot/2;
-  const yPse=v=>base-(Math.max(0,Math.min(10,Number(v)||0))/10)*plot;
   const bars=chartRows.map((row,i)=>{
     if(row.duration_min==null||!Number.isFinite(Number(row.duration_min))||Number(row.duration_min)<=0)return '';
     const duration=Number(row.duration_min),height=duration/maxDuration*plot,y=base-height,x=xAt(i)-bar/2;
-    return '<rect x="'+x+'" y="'+y+'" width="'+bar+'" height="'+height+'" rx="5" fill="#c92532"><title>'+escapeHtml(String(row.session_date))+' · Tempo de treino: '+duration+' min · PSE: '+(row.pse==null?'—':escapeHtml(String(row.pse)))+'</title></rect><text x="'+xAt(i)+'" y="'+(y-8)+'" fill="currentColor" font-size="12" font-weight="700" text-anchor="middle">'+duration+' min</text>';
+    return '<rect x="'+x+'" y="'+y+'" width="'+bar+'" height="'+height+'" rx="5" fill="#c92532"><title>'+escapeHtml(String(row.session_date))+' · Tempo de treino: '+duration+' min</title></rect><text x="'+xAt(i)+'" y="'+(y-8)+'" fill="currentColor" font-size="12" font-weight="700" text-anchor="middle">'+duration+' min</text>';
   }).join('');
   const grid=[0,1,2,3,4].map(i=>{
     const y=top+i*plot/4;
-    return '<line x1="'+left+'" y1="'+y+'" x2="'+(chartWidth-right)+'" y2="'+y+'" stroke="currentColor" opacity=".12"/><text x="'+(left-9)+'" y="'+(y+4)+'" fill="currentColor" font-size="11" text-anchor="end">'+Math.round(maxDuration*(4-i)/4)+'</text><text x="'+(chartWidth-right+9)+'" y="'+(y+4)+'" fill="#c98216" font-size="11">'+(10-i*2.5)+'</text>';
-  }).join('');
-  const psePoints=chartRows.map((row,i)=>row.pse==null?null:[xAt(i),yPse(row.pse)]).filter(Boolean);
-  const pseLine=psePoints.length>1?'<polyline points="'+psePoints.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="#efa63b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>':'';
-  const pseDots=chartRows.map((row,i)=>{
-    if(row.pse==null)return '';
-    const x=xAt(i),y=yPse(row.pse),value=Number(row.pse).toFixed(1);
-    return '<circle cx="'+x+'" cy="'+y+'" r="5" fill="#efa63b" stroke="#fff" stroke-width="1.5"><title>'+escapeHtml(String(row.session_date))+' · PSE: '+value+'</title></circle><text x="'+x+'" y="'+(y-10)+'" fill="#c98216" font-size="12" font-weight="700" text-anchor="middle">'+value+'</text>';
+    return '<line x1="'+left+'" y1="'+y+'" x2="'+(chartWidth-right)+'" y2="'+y+'" stroke="currentColor" opacity=".12"/><text x="'+(left-9)+'" y="'+(y+4)+'" fill="currentColor" font-size="11" text-anchor="end">'+Math.round(maxDuration*(4-i)/4)+'</text>';
   }).join('');
   const dates=chartRows.map((row,i)=>{
     const p=String(row.session_date||'').slice(0,10).split('-');
     return '<text x="'+xAt(i)+'" y="253" fill="currentColor" font-size="11" text-anchor="middle">'+(p.length===3?p[2]+'/'+p[1]:escapeHtml(String(row.session_date||'')))+'</text>';
   }).join('');
-  const durationChart='<div class="profile-card"><h3>⏱️ Tempo de treino por sessão</h3><p class="muted">Duração em minutos, organizada por data. A PSE aparece como linha de referência.</p><div class="athlete-workout-progress-chart-wrap"><svg viewBox="0 0 '+chartWidth+' 285" style="display:block;width:'+chartWidth+'px;max-width:none;height:auto" role="img" aria-label="Tempo de treino e PSE por data"><rect x="76" y="7" width="18" height="8" rx="2" fill="#c92532"/><text x="100" y="15" fill="currentColor" font-size="12">Tempo (min)</text><line x1="230" y1="11" x2="256" y2="11" stroke="#efa63b" stroke-width="3"/><circle cx="243" cy="11" r="4" fill="#efa63b"/><text x="263" y="15" fill="currentColor" font-size="12">PSE</text>'+grid+bars+pseLine+pseDots+dates+'</svg></div></div>';
-  const history=chartRows.slice().reverse().map(r=>{
-    const p=String(r.session_date||'').slice(0,10).split('-'),date=p.length===3?p[2]+'/'+p[1]+'/'+p[0]:'Sem data';
-    return '<tr><td>'+escapeHtml(date)+'</td><td>'+(r.duration_min==null?'—':escapeHtml(String(r.duration_min))+' min')+'</td><td>'+(r.pse==null?'—':Number(r.pse).toFixed(1))+'</td></tr>';
-  }).join('');
-  return durationChart+'<div class="profile-card"><h3>📋 Histórico de registros</h3><div class="athlete-workout-progress-history-wrap"><table><thead><tr><th>Data</th><th>Tempo de treino</th><th>PSE</th></tr></thead><tbody>'+history+'</tbody></table></div></div>';
+  const durationChart='<div class="profile-card"><h3>⏱️ Tempo por sessão — treinos regulares</h3><p class="muted">Duração de cada sessão em minutos, organizada por data.</p><div class="athlete-workout-progress-chart-wrap"><svg viewBox="0 0 '+chartWidth+' 275" style="display:block;width:'+chartWidth+'px;max-width:none;height:auto" role="img" aria-label="Tempo por sessão de treino regular"><rect x="76" y="7" width="18" height="8" rx="2" fill="#c92532"/><text x="100" y="15" fill="currentColor" font-size="12">Tempo (min)</text>'+grid+bars+dates+'</svg></div></div>';
+  return durationChart;
+}
+function buildAthleteFunctionalMonitoringVisual(rows){
+  const valid=(rows||[]).filter(r=>!r.progress_cleared);
+  return buildMonitoringCharts(valid,true)+buildAthleteStrengthMonitoringVisual(valid);
 }
 function buildAthleteMonitoringVisual(rows,type){
-  if(type!=='extra')return isAthleteStrengthTrainingProfile()?buildAthleteStrengthMonitoringVisual(rows):buildMonitoringCharts((rows||[]).slice().reverse(),true);
+  if(type!=='extra')return isAthleteStrengthTrainingProfile()?buildAthleteStrengthMonitoringVisual(rows):buildAthleteFunctionalMonitoringVisual(rows);
   const workouts=window.__athleteWorkouts||[];
   const extraIds=new Set(workouts.filter(w=>String(w.title||'').startsWith('[EXTRA] ')).map(w=>String(w.id)));
   const weeks=new Map(),sessionsByDate=new Map();
@@ -3839,20 +3831,20 @@ function buildMonitoringCharts(rows,athleteView=false){
     const label=d.length===3?`${d[2]}/${d[1]}`:String(r.session_date||'');
     return `<text x="${x(i)}" y="278" transform="rotate(-35 ${x(i)} 278)" text-anchor="end" fill="currentColor" opacity=".9" font-size="15" font-weight="600">${escapeHtml(label)}</text>`;
   }).join('');
-  const historyRows=(rows||[]).filter(r=>r.jump_pre_cm!=null||r.jump_post_cm!=null);
-  const historyTable=athleteView?`<section class="athlete-cmj-history" aria-label="Histórico de saltos CMJ">
+  const historyRows=(rows||[]).filter(r=>!r.progress_cleared&&(r.jump_pre_cm!=null||r.jump_post_cm!=null||r.pse!=null||r.duration_min!=null));
+  const historyTable=athleteView?`<section class="athlete-cmj-history" aria-label="Histórico de registros por sessão">
     <h3>📋Histórico de registros</h3>
     <div class="athlete-cmj-history-wrap">
       <table>
-        <thead><tr><th>Data</th><th>Pré<br>(cm)</th><th>Pós<br>(cm)</th><th>Δ<br>(cm)</th></tr></thead>
-        <tbody>${historyRows.length?historyRows.map(r=>{
+        <thead><tr><th>Data da sessão</th><th>CMJ<br>(cm)</th><th>PSE</th><th>Tempo</th><th>Salto pós<br>(cm)</th><th>Variação<br>(cm)</th></tr></thead>
+        <tbody>${historyRows.length?historyRows.slice().reverse().map(r=>{
           const raw=String(r.session_date||'').slice(0,10),parts=raw.split('-');
           const date=parts.length===3&&parts[0].length===4?`${parts[2]}/${parts[1]}/${parts[0]}`:'Sem data';
           const preValue=r.jump_pre_cm==null?null:Number(r.jump_pre_cm),postValue=r.jump_post_cm==null?null:Number(r.jump_post_cm);
           const delta=preValue!=null&&postValue!=null?postValue-preValue:null;
           const fmt=v=>v==null?'—':v.toFixed(1);
-          return `<tr><td>${escapeHtml(date)}</td><td class="pre">${fmt(preValue)}</td><td class="post">${fmt(postValue)}</td><td class="delta ${delta==null?'':delta>=0?'positive':'negative'}">${delta==null?'—':(delta>0?'+':'')+delta.toFixed(1)}</td></tr>`;
-        }).join(''):'<tr><td colspan="4" class="empty">Nenhum registro de salto disponível.</td></tr>'}</tbody>
+          return `<tr><td>${escapeHtml(date)}</td><td class="pre">${fmt(preValue)}</td><td>${r.pse==null?'—':Number(r.pse).toFixed(1)}</td><td>${r.duration_min==null?'—':escapeHtml(String(r.duration_min))+' min'}</td><td class="post">${fmt(postValue)}</td><td class="delta ${delta==null?'':delta>=0?'positive':'negative'}">${delta==null?'—':(delta>0?'+':'')+delta.toFixed(1)}</td></tr>`;
+        }).join(''):'<tr><td colspan="6" class="empty">Nenhum registro disponível.</td></tr>'}</tbody>
       </table>
     </div>
   </section>`:'';
