@@ -2728,7 +2728,7 @@ async function completeAthleteWorkoutSession(options={}){
         }
       }
       const {data:pushResult,error:pushError}=await supabaseClient.functions.invoke('push-notifications',{
-        body:{action:'workout_finished',workoutId:window.__activeAthleteWorkoutId}
+        body:{action:'workout_finished',workoutId:window.__activeAthleteWorkoutId,finishedAt:session.finishedAt}
       });
       if(pushError) throw pushError;
       if(!pushResult?.ok||Number(pushResult.delivered||0)<1){
