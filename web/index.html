@@ -2164,9 +2164,9 @@ async function markAllCoachNotificationsRead(){
 
 async function openAthleteFromNotification(athleteId){
   if(currentProfile?.role!=='coach'||!athleteId)return;
-  const athlete=athletes.find(a=>String(a.id)===String(athleteId));
-  if(!athlete){showToast('Não foi possível localizar este atleta.','err');return;}
-  openAthlete(athleteId);
+  const athlete=(athletes||[]).find(a=>String(a.id)===String(athleteId));
+  if(!athlete){showToast('Não foi possível localizar este atleta. Atualize a lista e tente novamente.','err');return;}
+  openAthlete(athlete.id);
 }
 async function openWorkoutMonitoringFromNotification(athleteId,eventKey,targetUrl){
   if(currentProfile?.role!=='coach'||!athleteId)return;
@@ -2242,10 +2242,10 @@ async function renderCoachNotifications(showRead=false){
           </div>
           <div style="font-size:11px;color:var(--gray)">Aviso em ${dateLabel(n.created_at)}</div>
           <div class="actions-row" style="margin-top:0;justify-content:stretch">
-            ${n.athlete_id?'<button class="btn btn-primary" onclick="openAthleteFromNotification(\''+n.athlete_id+'\')">Ir para o aluno</button>':''}
-            ${n.athlete_id&&n.notification_type==='workout_finished'?'<button class="btn btn-outline" onclick="openWorkoutMonitoringFromNotification(\''+n.athlete_id+'\',\''+n.event_key+'\',\''+n.target_url+'\')">Ver monitoramento do treino finalizado</button>':''}
-            ${!n.read_at?'<button class="btn btn-outline" onclick="markCoachNotificationRead(\''+n.id+'\')">Marcar mensagem como lida</button>':'<span style="font-size:12px;color:var(--gray);align-self:center">Lida</span>'}
-          </div>>
+            ${n.athlete_id?'<button type="button" class="btn btn-primary" onclick="openAthleteFromNotification(\''+n.athlete_id+'\')">Ir para o aluno</button>':''}
+            ${n.athlete_id&&String(n.notification_type||'').toLowerCase()==='workout_finished'?'<button type="button" class="btn btn-outline" style="border:2px solid var(--red);font-weight:750" onclick="openWorkoutMonitoringFromNotification(\''+n.athlete_id+'\',\''+n.event_key+'\',\''+n.target_url+'\')">Ver monitoramento do treino finalizado</button>':''}
+            ${!n.read_at?'<button type="button" class="btn btn-outline" onclick="markCoachNotificationRead(\''+n.id+'\')">Marcar mensagem como lida</button>':'<span style="font-size:12px;color:var(--gray);align-self:center">Lida</span>'}
+          </div>
         </article>`;
     };
     app.innerHTML=`
