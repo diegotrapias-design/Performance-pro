@@ -472,13 +472,13 @@ window.handleLogin = async function(event){
   #athlete-progress .athlete-workout-progress-chart-wrap svg,#athlete-progress .athlete-cmj-chart-wrap svg{display:block;max-width:none!important;height:auto;flex:none;}
   .athlete-workout-progress-history{margin-top:16px;padding-top:12px;border-top:1px solid #44444b;min-width:0;}
   .athlete-workout-progress-history h4{margin:0 0 10px;font-size:14px;color:#29292f;}
-  .athlete-workout-progress-history-wrap{display:block;width:100%;max-width:100%;max-height:320px;overflow-y:auto;overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior:contain;border:2px solid #44444b;border-radius:16px;background:#fff;}
-  .athlete-workout-progress-history-wrap table{width:100%;min-width:480px;border-collapse:collapse;table-layout:fixed;font-size:clamp(13px,3.5vw,18px);}
-  .athlete-workout-progress-history-wrap th{position:sticky;top:0;z-index:2;background:#29292f;color:#c9cbd0;text-align:left;padding:16px 12px;font-size:clamp(13px,3.5vw,18px);font-weight:800;line-height:1.35;white-space:nowrap;}
-  .athlete-workout-progress-history-wrap td{padding:17px 12px;border-top:3px solid #d8d8dd;color:#29292f;background:#fff;font-weight:700;line-height:1.35;white-space:nowrap;}
-  /* Garante contraste do texto do histórico no painel do atleta, inclusive com estilos globais/tema. */
-  #athlete-progress .athlete-workout-progress-history-wrap th{color:#c9cbd0!important;background:#29292f!important;}
-  #athlete-progress .athlete-workout-progress-history-wrap td{color:#29292f!important;background:#fff!important;}
+  .athlete-workout-progress-history-wrap{display:block;width:100%;max-width:100%;max-height:320px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;border:2px solid #29292f;border-radius:16px;background:#fff;}
+  .athlete-workout-progress-history-wrap table{width:100%;min-width:0!important;border-collapse:collapse;table-layout:fixed;font-size:clamp(13px,3.5vw,18px);}
+  .athlete-workout-progress-history-wrap th{position:sticky;top:0;z-index:2;background:#242428!important;color:#fff!important;-webkit-text-fill-color:#fff!important;text-align:center;padding:16px 8px;font-size:clamp(13px,3.5vw,18px);font-weight:800;line-height:1.35;white-space:normal;opacity:1!important;}
+  .athlete-workout-progress-history-wrap td{padding:17px 8px;border-top:3px solid #c9cbd0;color:#111!important;-webkit-text-fill-color:#111!important;background:#fff!important;font-weight:800;line-height:1.35;white-space:normal;opacity:1!important;text-shadow:none!important;filter:none!important;}
+  /* Contraste forte e tabela de três colunas ajustada à largura do celular. */
+  #athlete-progress .athlete-workout-progress-history-wrap th{color:#fff!important;-webkit-text-fill-color:#fff!important;background:#242428!important;opacity:1!important;}
+  #athlete-progress .athlete-workout-progress-history-wrap td{color:#111!important;-webkit-text-fill-color:#111!important;background:#fff!important;opacity:1!important;}
   .athlete-workout-progress-history-wrap th:first-child,.athlete-workout-progress-history-wrap td:first-child{width:38%;}
   .athlete-workout-progress-history-wrap th:nth-child(2),.athlete-workout-progress-history-wrap td:nth-child(2){width:38%;}
   .athlete-workout-progress-history-wrap th:last-child,.athlete-workout-progress-history-wrap td:last-child{width:24%;text-align:center;font-weight:800;}
