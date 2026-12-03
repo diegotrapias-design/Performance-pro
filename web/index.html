@@ -3701,14 +3701,24 @@ function buildAthleteStrengthMonitoringVisual(rows){
     return '<text x="'+xAt(i)+'" y="253" fill="currentColor" font-size="11" text-anchor="middle">'+(p.length===3?p[2]+'/'+p[1]:escapeHtml(String(row.session_date||'')))+'</text>';
   }).join('');
   const durationChart='<div class="profile-card"><h3>⏱️ Tempo por sessão — treinos regulares</h3><p class="muted">Duração de cada sessão em minutos, organizada por data.</p><div class="athlete-workout-progress-chart-wrap"><svg viewBox="0 0 '+chartWidth+' 275" style="display:block;width:'+chartWidth+'px;max-width:none;height:auto" role="img" aria-label="Tempo por sessão de treino regular"><rect x="76" y="7" width="18" height="8" rx="2" fill="#c92532"/><text x="100" y="15" fill="currentColor" font-size="12">Tempo (min)</text>'+grid+bars+dates+'</svg></div></div>';
-  return durationChart;
+  const history=chartRows.slice().reverse().map(r=>{
+    const p=String(r.session_date||'').slice(0,10).split('-'),date=p.length===3?p[2]+'/'+p[1]+'/'+p[0]:'Sem data';
+    return '<tr><td>'+escapeHtml(date)+'</td><td>'+(r.duration_min==null?'—':escapeHtml(String(r.duration_min))+' min')+'</td><td>'+(r.pse==null?'—':Number(r.pse).toFixed(1))+'</td></tr>';
+  }).join('');
+  const historyTable='<div class="profile-card"><h3>📋 Histórico de registros</h3><div class="athlete-workout-progress-history-wrap"><table><thead><tr><th>Data</th><th>Tempo de treino</th><th>PSE</th></tr></thead><tbody>'+history+'</tbody></table></div></div>';
+  return durationChart+historyTable;
+}
+function isAthleteFunctionalProfile(){
+  const regular=(window.__athleteWorkouts||[]).filter(w=>!String(w.title||'').startsWith('[EXTRA] '));
+  if(!regular.length)return false;
+  return regular.some(w=>['funcional','funcional_musculacao'].includes(String(w.routine_type||'').toLowerCase()));
 }
 function buildAthleteFunctionalMonitoringVisual(rows){
   const valid=(rows||[]).filter(r=>!r.progress_cleared);
   return buildMonitoringCharts(valid,true)+buildAthleteStrengthMonitoringVisual(valid);
 }
 function buildAthleteMonitoringVisual(rows,type){
-  if(type!=='extra')return isAthleteStrengthTrainingProfile()?buildAthleteStrengthMonitoringVisual(rows):buildAthleteFunctionalMonitoringVisual(rows);
+  if(type!=='extra')return isAthleteStrengthTrainingProfile()?buildAthleteStrengthMonitoringVisual(rows):isAthleteFunctionalProfile()?buildAthleteFunctionalMonitoringVisual(rows):buildMonitoringCharts((rows||[]).slice().reverse(),true);
   const workouts=window.__athleteWorkouts||[];
   const extraIds=new Set(workouts.filter(w=>String(w.title||'').startsWith('[EXTRA] ')).map(w=>String(w.id)));
   const weeks=new Map(),sessionsByDate=new Map();
