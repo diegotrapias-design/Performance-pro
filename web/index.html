@@ -482,17 +482,17 @@ window.handleLogin = async function(event){
   .athlete-workout-progress-history-wrap th:first-child,.athlete-workout-progress-history-wrap td:first-child{width:38%;}
   .athlete-workout-progress-history-wrap th:nth-child(2),.athlete-workout-progress-history-wrap td:nth-child(2){width:38%;}
   .athlete-workout-progress-history-wrap th:last-child,.athlete-workout-progress-history-wrap td:last-child{width:24%;text-align:center;font-weight:800;}
-  .athlete-cmj-history-wrap{display:block;width:100%;max-width:100%;max-height:360px;overflow-y:auto;overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior:contain;border:1px solid #44444b;border-radius:10px;}
-  .athlete-cmj-history th{position:sticky;top:0;z-index:2;white-space:nowrap;}
-  .athlete-cmj-history table{width:100%;min-width:680px;table-layout:fixed;border-collapse:collapse;font-size:13px;}
-  .athlete-cmj-history th{background:#29292f;color:#c9cbd0;font-size:11px;letter-spacing:.04em;font-weight:800;padding:10px 4px;text-align:center;}
-  .athlete-cmj-history td{padding:12px 4px;text-align:center;border-top:1px solid #38383f;font-weight:700;color:#f8f8f8;overflow-wrap:anywhere;}
-  .athlete-cmj-history td:first-child{font-weight:500;color:#b7b7bd;font-size:12px;}
-  .athlete-cmj-history td.pre{color:#83d6a3;}
-  .athlete-cmj-history td.post{color:#7bb8ed;}
-  .athlete-cmj-history td.delta{color:#c92532;}
-  .athlete-cmj-history td.delta.positive{color:#83d6a3;}
-  .athlete-cmj-history td.empty{color:#b7b7bd;font-weight:500;}
+  /* Histórico de registros do atleta: contraste alto sobre cartão branco. */
+  .athlete-cmj-history-wrap{display:block;width:100%;max-width:100%;max-height:360px;overflow-y:auto;overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior:contain;border:2px solid #29292f;border-radius:10px;background:#fff!important;color:#111!important;}
+  .athlete-cmj-history table{width:100%;min-width:680px;table-layout:fixed;border-collapse:collapse;font-size:13px;background:#fff!important;color:#111!important;}
+  .athlete-cmj-history th{position:sticky;top:0;z-index:2;white-space:nowrap;background:#242428!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:11px;letter-spacing:.04em;font-weight:800;padding:10px 4px;text-align:center;opacity:1!important;}
+  .athlete-cmj-history td{padding:12px 4px;text-align:center;border-top:2px solid #c9cbd0;font-weight:800;color:#111!important;-webkit-text-fill-color:#111!important;background:#fff!important;overflow-wrap:anywhere;opacity:1!important;text-shadow:none!important;filter:none!important;}
+  .athlete-cmj-history td:first-child{font-weight:700;color:#111!important;-webkit-text-fill-color:#111!important;font-size:12px;}
+  .athlete-cmj-history td.pre{color:#087a3d!important;-webkit-text-fill-color:#087a3d!important;}
+  .athlete-cmj-history td.post{color:#1268b3!important;-webkit-text-fill-color:#1268b3!important;}
+  .athlete-cmj-history td.delta{color:#b4232e!important;-webkit-text-fill-color:#b4232e!important;}
+  .athlete-cmj-history td.delta.positive{color:#087a3d!important;-webkit-text-fill-color:#087a3d!important;}
+  .athlete-cmj-history td.empty{color:#29292f!important;-webkit-text-fill-color:#29292f!important;font-weight:700;}
   .athlete-cmj-history-wrap th,.athlete-cmj-history-wrap td{white-space:nowrap;padding-left:8px;padding-right:8px;}
   @media(max-width:380px){.athlete-cmj-history table{font-size:12px}.athlete-cmj-history th{font-size:10px}.athlete-cmj-history td{padding:10px 6px}.athlete-cmj-history td:first-child{font-size:11px}}
 
