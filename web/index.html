@@ -3439,9 +3439,9 @@ function showAthleteWorkout(workoutId){
   // O título do treino é gravado como "Dia — Tipo" (ex.: "Terça-feira — Musculação").
   const dayType=(selectedWorkout?.title||'').split('—').pop().trim();
   const dayIsMusculacao=/muscula[cç][aã]o/i.test(dayType);
-  const dayIsFuncional=/funcional/i.test(dayType);
-  const workoutType=dayIsMusculacao?'musculacao':dayIsFuncional?'funcional':
-    (selectedWorkout?.routine_type||allAthleteWorkouts.find(w=>w.routine_type)?.routine_type||legacyRoutine);
+  // Somente dias classificados como Musculação ocultam a avaliação de saltos.
+  // Funcional, Fortalecimento, Preventivo e Personalizado exibem a avaliação CMJ.
+  const workoutType=dayIsMusculacao?'musculacao':'funcional';
   window.__activeAthleteRoutineType=workoutType;
   const jumpAssessment=document.getElementById('athlete-jump-assessment');
   if(jumpAssessment) jumpAssessment.hidden=workoutType!=='funcional';
