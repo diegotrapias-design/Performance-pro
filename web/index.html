@@ -5972,10 +5972,11 @@ function renderTreinoEditPanel(){
           <button class="btn btn-outline btn-sm" onclick="addExercise('${d.id}')">+ Exercício</button>
           <button class="btn btn-outline btn-sm" onclick="openExerciseLibrary('${d.id}')">📚 Biblioteca</button>
         </div>
-        ${d.exercises.map(ex => `
+        ${d.exercises.map((ex, exerciseIndex) => `
           <div class="ex-card ${ex.comboId?'is-combined':''}">
             ${ex.comboId ? '<div class="combo-group-heading" style="display:flex;align-items:center;justify-content:space-between;gap:8px">🔗 BLOCO COMBINADO · '+escapeHtml(ex.comboType||'Bi-set')+(d.exercises.findIndex(item=>item.comboId===ex.comboId)===d.exercises.indexOf(ex)?' <button type="button" class="btn btn-outline btn-sm" onclick="uncombineExercise(\''+d.id+'\',\''+ex.comboId+'\')">Descombinar</button>':'')+'</div>' : ''}
             <div class="ex-card-top">
+              <span class="exercise-number" aria-label="Exercício ${exerciseIndex+1}" title="Exercício ${exerciseIndex+1}" style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px;width:30px;height:30px;border-radius:8px;background:#c92532;color:#fff;font-size:14px;font-weight:900;">${exerciseIndex+1}</span>
               <label class="combine-select" title="Selecionar para combinar"><input type="checkbox" data-combine-day="${d.id}" value="${ex.id}"> Combinar</label>
               <label class="combine-select" title="Selecionar para aplicar preset"><input type="checkbox" data-preset-select-day="${d.id}" value="${ex.id}"> Preset</label>
               <button type="button" class="exercise-video-thumb" onclick="openExerciseVideo('${escapeHtml(ex.video||'')}','${escapeHtml(ex.name||'Exercício')}')" title="Ver demonstração">${ex.video?'▶':'＋'}</button>
