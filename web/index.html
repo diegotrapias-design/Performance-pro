@@ -4254,6 +4254,11 @@ function renderHome(){
         <div class="home-card-title">Dashboard</div>
         <div class="home-card-desc">Resumo geral dos atletas</div>
       </div>
+      <div class="home-card" onclick="renderWeeklyProgress()">
+        <div class="home-card-icon">📈</div>
+        <div class="home-card-title">Progresso semanal</div>
+        <div class="home-card-desc">Rotina, extras e notificações dos alunos</div>
+      </div>
       <div class="home-card" onclick="renderCoachNotifications(false)">
         <div class="home-card-icon">🔔</div>
         <div class="home-card-title">Notificações ${coachUnreadNotificationCount?'<span style="display:inline-block;background:#c92532;color:#fff;border-radius:99px;padding:2px 7px;font-size:12px">'+coachUnreadNotificationCount+'</span>':''}</div>
@@ -4353,6 +4358,54 @@ async function renderDashboard(){
       <button class="btn btn-primary" onclick="goList('dados')">Ver atletas</button>
     </div>
   `;
+}
+
+
+async function renderWeeklyProgress(){
+ if(currentProfile?.role!=='coach')return;
+ currentScreen='weekly-progress';
+ const app=document.getElementById('app');
+ app.innerHTML='<div class="loading">Carregando progresso semanal…</div>';
+ try{
+  const now=new Date(),monday=new Date(now);monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
+  const sunday=new Date(monday);sunday.setDate(sunday.getDate()+6);
+  const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const start=iso(monday),end=iso(sunday),ids=(athletes||[]).map(a=>a.id).filter(Boolean);
+  let sessions=[],workouts=[],notes=[];
+  if(ids.length){
+   const results=await Promise.all([
+    supabaseClient.from('monitoring_sessions').select('athlete_id,session_date,completed_workout_ids,progress_cleared').in('athlete_id',ids).gte('session_date',start).lte('session_date',end),
+    supabaseClient.from('workouts').select('id,athlete_id,routine_type').in('athlete_id',ids),
+    supabaseClient.from('weekly_progress_notifications').select('id,athlete_id,notification_source,push_accepted_at,received_at,opened_at,delivery_error,created_at').eq('week_start',start).order('created_at',{ascending:false})
+   ]);
+   results.forEach(x=>{if(x.error)throw x.error;});
+   sessions=results[0].data||[];workouts=results[1].data||[];notes=results[2].data||[];
+  }
+  const byId=new Map(workouts.map(w=>[String(w.id),w]));
+  const cards=(athletes||[]).map(a=>{
+   const rows=sessions.filter(r=>String(r.athlete_id)===String(a.id)&&!r.progress_cleared);
+   const idsDone=[...new Set(rows.flatMap(r=>Array.isArray(r.completed_workout_ids)?r.completed_workout_ids.map(String):[]))];
+   let routine=0,extra=0;
+   idsDone.forEach(id=>{const w=byId.get(id);if(!w)return;if(String(w.routine_type||'').toLowerCase().startsWith('extra_'))extra++;else routine++;});
+   const n=notes.find(x=>String(x.athlete_id)===String(a.id));
+   const status=!n?'Sem envio registrado':n.opened_at?'Lida':n.received_at?'Recebida no dispositivo':n.push_accepted_at?'Aceita pelo serviço push':n.delivery_error?'Falha/sem assinatura':'Aguardando confirmação';
+   const color=n?.opened_at||n?.received_at?'#83d6a3':n?.delivery_error?'#e6a34a':'#c9cbd0';
+   return '<article class="profile-card" style="margin:0 0 12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+escapeHtml(a.name||a.full_name||'Atleta')+'</b><span style="font-size:12px;color:'+color+'">'+status+'</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0"><div style="background:var(--panel);padding:12px;border-radius:10px"><small style="color:var(--muted)">Rotina</small><div style="font-size:25px;font-weight:800">'+routine+'</div><small>concluído(s)</small></div><div style="background:var(--panel);padding:12px;border-radius:10px"><small style="color:var(--muted)">Treinos extras</small><div style="font-size:25px;font-weight:800">'+extra+'</div><small>concluído(s)</small></div></div><div style="font-size:12px;color:var(--muted);margin-bottom:10px">'+(n?'Último envio: '+new Date(n.created_at).toLocaleString('pt-BR')+(n.received_at?' · Recebida: '+new Date(n.received_at).toLocaleString('pt-BR'):'')+(n.opened_at?' · Lida: '+new Date(n.opened_at).toLocaleString('pt-BR'):''):'Nenhuma notificação nesta semana')+'</div><button class="btn btn-primary" style="width:100%" onclick="sendWeeklyProgressManually(\''+String(a.id)+'\')">Enviar progresso manualmente</button></article>';
+  }).join('');
+  app.innerHTML='<div class="back-link" onclick="renderHome()">← Menu principal</div><h2 class="section-title">Progresso semanal dos alunos</h2><p class="muted">Semana de '+start.split('-').reverse().join('/')+' a '+end.split('-').reverse().join('/')+'. A rotina e os extras são contabilizados separadamente.</p>'+(cards||'<div class="empty-state">Nenhum aluno cadastrado.</div>')+'<p class="muted" style="font-size:12px">“Aceita pelo serviço push” não confirma recebimento. A confirmação de recebimento e leitura depende do navegador/dispositivo.</p><button class="btn btn-outline" style="width:100%" onclick="renderWeeklyProgress()">Atualizar progresso</button>';
+ }catch(e){console.error(e);app.innerHTML='<div class="back-link" onclick="renderHome()">← Menu principal</div><div class="empty-state">Não foi possível carregar: '+escapeHtml(e.message||'Erro')+'</div>';}
+}
+async function sendWeeklyProgressManually(athleteId){
+ if(currentProfile?.role!=='coach'||!athleteId)return;
+ const a=(athletes||[]).find(x=>String(x.id)===String(athleteId));if(!a)return;
+ if(!confirm('Enviar manualmente o progresso semanal para '+(a.name||a.full_name||'este aluno')+'?'))return;
+ try{
+  showToast('Enviando progresso semanal…');
+  const result=await supabaseClient.functions.invoke('push-notifications',{body:{action:'weekly_progress_manual',athleteId:athleteId}});
+  if(result.error)throw result.error;if(!result.data?.ok)throw new Error(result.data?.error||'Falha no envio.');
+  showToast(result.data.delivered>0?'Notificação enviada. Aguardando confirmação.':'Registro criado, mas o aluno precisa ativar notificações no dispositivo.','ok');
+  await renderWeeklyProgress();
+ }catch(e){showToast(e.message||'Não foi possível enviar.','err');}
 }
 
 function nextBirthdayDaysAway(birthDate){
