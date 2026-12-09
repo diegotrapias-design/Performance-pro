@@ -4390,7 +4390,8 @@ async function renderWeeklyProgress(){
    const n=notes.find(x=>String(x.athlete_id)===String(a.id));
    const status=!n?'Sem envio registrado':n.opened_at?'Lida':n.received_at?'Recebida no dispositivo':n.push_accepted_at?'Aceita pelo serviço push':n.delivery_error?'Falha/sem assinatura':'Aguardando confirmação';
    const color=n?.opened_at||n?.received_at?'#83d6a3':n?.delivery_error?'#e6a34a':'#c9cbd0';
-   return '<article class="profile-card" style="margin:0 0 12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+escapeHtml(a.name||a.full_name||'Atleta')+'</b><span style="font-size:12px;color:'+color+'">'+status+'</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0"><div style="background:var(--panel);padding:12px;border-radius:10px"><small style="color:var(--muted)">Rotina</small><div style="font-size:25px;font-weight:800">'+routine+'</div><small>concluído(s)</small></div><div style="background:var(--panel);padding:12px;border-radius:10px"><small style="color:var(--muted)">Treinos extras</small><div style="font-size:25px;font-weight:800">'+extra+'</div><small>concluído(s)</small></div></div><div style="font-size:12px;color:var(--muted);margin-bottom:10px">'+(n?'Último envio: '+new Date(n.created_at).toLocaleString('pt-BR')+(n.received_at?' · Recebida: '+new Date(n.received_at).toLocaleString('pt-BR'):'')+(n.opened_at?' · Lida: '+new Date(n.opened_at).toLocaleString('pt-BR'):''):'Nenhuma notificação nesta semana')+'</div><button class="btn btn-primary" style="width:100%" onclick="sendWeeklyProgressManually(\''+String(a.id)+'\')">Enviar progresso manualmente</button></article>';
+   const encourageButton=(routine+extra)===0?'<button class="btn btn-outline" style="width:100%;margin-top:8px" onclick="sendWeeklyEncouragementManually(\\''+String(a.id)+'\\')">Enviar incentivo manualmente</button>':'';
+   return '<article class="profile-card" style="margin:0 0 12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+escapeHtml(a.name||a.full_name||'Atleta')+'</b><span style="font-size:12px;color:'+color+'">'+status+'</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0"><div style="background:var(--panel);padding:12px;border-radius:10px"><small style="color:var(--muted)">Rotina</small><div style="font-size:25px;font-weight:800">'+routine+'</div><small>concluído(s)</small></div><div style="background:var(--panel);padding:12px;border-radius:10px"><small style="color:var(--muted)">Treinos extras</small><div style="font-size:25px;font-weight:800">'+extra+'</div><small>concluído(s)</small></div></div><div style="font-size:12px;color:var(--muted);margin-bottom:10px">'+(n?'Último envio: '+new Date(n.created_at).toLocaleString('pt-BR')+(n.received_at?' · Recebida: '+new Date(n.received_at).toLocaleString('pt-BR'):'')+(n.opened_at?' · Lida: '+new Date(n.opened_at).toLocaleString('pt-BR'):''):'Nenhuma notificação nesta semana')+'</div><button class="btn btn-primary" style="width:100%" onclick="sendWeeklyProgressManually(\\''+String(a.id)+'\\')">Enviar progresso manualmente</button>'+encourageButton+'</article>';
   }).join('');
   app.innerHTML='<div class="back-link" onclick="renderHome()">← Menu principal</div><h2 class="section-title">Progresso semanal dos alunos</h2><p class="muted">Semana de '+start.split('-').reverse().join('/')+' a '+end.split('-').reverse().join('/')+'. A rotina e os extras são contabilizados separadamente.</p>'+(cards||'<div class="empty-state">Nenhum aluno cadastrado.</div>')+'<p class="muted" style="font-size:12px">“Aceita pelo serviço push” não confirma recebimento. A confirmação de recebimento e leitura depende do navegador/dispositivo.</p><button class="btn btn-outline" style="width:100%" onclick="renderWeeklyProgress()">Atualizar progresso</button>';
  }catch(e){console.error(e);app.innerHTML='<div class="back-link" onclick="renderHome()">← Menu principal</div><div class="empty-state">Não foi possível carregar: '+escapeHtml(e.message||'Erro')+'</div>';}
@@ -4403,7 +4404,20 @@ async function sendWeeklyProgressManually(athleteId){
   showToast('Enviando progresso semanal…');
   const result=await supabaseClient.functions.invoke('push-notifications',{body:{action:'weekly_progress_manual',athleteId:athleteId}});
   if(result.error)throw result.error;if(!result.data?.ok)throw new Error(result.data?.error||'Falha no envio.');
-  showToast(result.data.delivered>0?'Notificação enviada. Aguardando confirmação.':'Registro criado, mas o aluno precisa ativar notificações no dispositivo.','ok');
+  showToast(result.data.d
+async function sendWeeklyEncouragementManually(athleteId){
+ if(currentProfile?.role!=='coach'||!athleteId)return;
+ const a=(athletes||[]).find(x=>String(x.id)===String(athleteId));if(!a)return;
+ if(!confirm('Enviar mensagem de incentivo para '+(a.name||a.full_name||'este aluno')+'?'))return;
+ try{
+  showToast('Enviando incentivo…');
+  const result=await supabaseClient.functions.invoke('push-notifications',{body:{action:'weekly_progress_encouragement_manual',athleteId:athleteId}});
+  if(result.error)throw result.error;if(!result.data?.ok)throw new Error(result.data?.error||'Falha no envio.');
+  showToast(result.data.delivered>0?'Mensagem de incentivo enviada. Aguardando confirmação.':'Registro criado, mas o aluno precisa ativar notificações no dispositivo.','ok');
+  await renderWeeklyProgress();
+ }catch(e){showToast(e.message||'Não foi possível enviar.','err');}
+}
+elivered>0?'Notificação enviada. Aguardando confirmação.':'Registro criado, mas o aluno precisa ativar notificações no dispositivo.','ok');
   await renderWeeklyProgress();
  }catch(e){showToast(e.message||'Não foi possível enviar.','err');}
 }
