@@ -122,8 +122,14 @@ window.handleLogin = async function(event){
     const {data, error} = await supabaseClient.auth.signInWithPassword({email, password});
     if(error) throw error;
     if(!data?.user) throw new Error('A autenticação não retornou o usuário.');
+    // Aguarda o controlador do painel ficar disponível antes de concluir o login.
+    // Isso evita falha quando a autenticação termina antes da inicialização do painel.
+    const controllerDeadline = Date.now() + 10000;
+    while(typeof window.onAuthChange !== 'function' && Date.now() < controllerDeadline){
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
     if(typeof window.onAuthChange !== 'function'){
-      throw new Error('O painel não carregou corretamente. Atualize a página e tente novamente.');
+      throw new Error('O painel ainda está inicializando. Atualize a página e tente novamente.');
     }
     // Encaminha explicitamente a sessão autenticada ao painel. O evento SIGNED_IN
     // fica suspenso durante esta transição para evitar duas inicializações simultâneas.
