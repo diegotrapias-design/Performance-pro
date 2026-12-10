@@ -43,6 +43,14 @@ type Athlete = {
   position?: string | null;
 };
 
+type CoachRoutineNotification = {
+  id: string;
+  athlete_id: string | null;
+  title: string;
+  body: string;
+  created_at: string;
+};
+
 function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   return 'Ocorreu um erro inesperado. Tente novamente.';
@@ -60,6 +68,7 @@ export default function Home() {
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [tab, setTab] = useState('Início');
   const [athletes, setAthletes] = useState<Athlete[]>([]);
+  const [coachRoutineNotifications, setCoachRoutineNotifications] = useState<CoachRoutineNotification[]>([]);
   const [name, setName] = useState('');
   const [editingAthleteId, setEditingAthleteId] = useState<string | null>(null);
   const [editAthleteName, setEditAthleteName] = useState('');
@@ -139,6 +148,7 @@ export default function Home() {
       } else {
         setProfile(null);
         setAthletes([]);
+        setCoachRoutineNotifications([]);
         setSessions([]);
         setLoading(false);
       }
@@ -190,6 +200,7 @@ export default function Home() {
 
       if (loadedProfile.role === 'coach') {
         await loadAthletes(loadedProfile);
+        await loadCoachRoutineNotifications(id);
         await loadExercises();
         await loadWorkouts(undefined, loadedProfile.team_id || undefined);
       } else {
@@ -237,6 +248,37 @@ export default function Home() {
     } catch (error: unknown) {
       setActionError(`Erro ao carregar atletas: ${errorMessage(error)}`);
     }
+  }
+
+  async function loadCoachRoutineNotifications(coachId: string) {
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from('coach_notifications')
+      .select('id,athlete_id,title,body,created_at')
+      .eq('coach_id', coachId)
+      .eq('notification_type', 'routine_expiry')
+      .is('read_at', null)
+      .order('created_at', { ascending: false })
+      .limit(20);
+    if (error) {
+      setActionError(`Erro ao carregar avisos de vencimento: ${error.message}`);
+      return;
+    }
+    setCoachRoutineNotifications((data || []) as CoachRoutineNotification[]);
+  }
+
+  async function markCoachRoutineNotificationRead(notificationId: string) {
+    if (!supabase || !profile || profile.role !== 'coach') return;
+    const { error } = await supabase
+      .from('coach_notifications')
+      .update({ read_at: new Date().toISOString() })
+      .eq('id', notificationId)
+      .eq('coach_id', profile.id);
+    if (error) {
+      Alert.alert('Não foi possível marcar como lida', error.message);
+      return;
+    }
+    setCoachRoutineNotifications((items) => items.filter((item) => item.id !== notificationId));
   }
 
   async function loadExercises() {
@@ -903,6 +945,28 @@ export default function Home() {
             </Pressable>
           ))}
         </View>
+
+        {isCoach && coachRoutineNotifications.length > 0 && (
+          <View style={s.card}>
+            <Text style={s.cardTitle}>Avisos de vencimento de rotina</Text>
+            {coachRoutineNotifications.map((notice) => {
+              const athlete = athletes.find((item) => item.id === notice.athlete_id);
+              return (
+                <View key={notice.id} style={s.athlete}>
+                  <Text style={s.athleteName}>{athlete?.full_name || 'Atleta'}</Text>
+                  <Text style={s.muted}>{notice.title}</Text>
+                  <Text style={s.muted}>{notice.body}</Text>
+                  <Pressable
+                    style={[s.action, { alignSelf: 'flex-start', marginTop: 10 }]}
+                    onPress={() => void markCoachRoutineNotificationRead(notice.id)}
+                  >
+                    <Text style={s.actionText}>Marcar como lida</Text>
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+        )}
 
         {tab === 'Início' && (
           <View style={s.card}>
