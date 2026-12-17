@@ -2579,7 +2579,7 @@ async function persistExerciseLibrary(){
     const payload={athletes,library:exerciseLibrary,deletedLibraryExerciseKeys,seriesPresets,archivedTrainingTemplates,updatedAt:new Date().toISOString()};
     const {error}=await supabaseClient.from(DATA_COLLECTION).upsert({user_id:currentUser.id,payload,updated_at:new Date().toISOString()},{onConflict:'user_id'});
     if(error) throw error;
-    await syncCoachDataToRelational();
+    // A biblioteca é salva isoladamente; não sincronizar atletas/treinos neste fluxo.
     return true;
   }catch(e){
     console.error('Erro ao salvar a biblioteca de exercícios:',e);
