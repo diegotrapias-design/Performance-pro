@@ -2569,17 +2569,26 @@ async function persist(showMsg){
 async function persistExerciseLibrary(){
   try{
     if(!currentUser) throw new Error('Sessão não autenticada.');
-    if(!athleteDataReady) throw new Error('Dados dos atletas ainda não foram carregados; salvamento bloqueado para proteger os cadastros.');
-    if(currentProfile?.role==='coach' && currentProfile.team_id && athletes.length===0){
-      const {count,error:countError}=await supabaseClient.from('athletes').select('id',{count:'exact',head:true}).eq('team_id',currentProfile.team_id);
-      if(countError) throw countError;
-      if((count||0)>0) throw new Error('Lista local vazia, mas existem atletas cadastrados na nuvem. Salvamento bloqueado para evitar perda de dados.');
-    }
-    syncLibraryVideosToAthleteRoutines();
-    const payload={athletes,library:exerciseLibrary,deletedLibraryExerciseKeys,seriesPresets,archivedTrainingTemplates,updatedAt:new Date().toISOString()};
-    const {error}=await supabaseClient.from(DATA_COLLECTION).upsert({user_id:currentUser.id,payload,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+    // Ler o payload atual e atualizar somente os campos da biblioteca.
+    // Isso evita depender do carregamento de atletas e impede sobrescrever cadastros
+    // ou treinos com uma lista local incompleta.
+    const {data:currentRow,error:readError}=await supabaseClient
+      .from(DATA_COLLECTION).select('payload').eq('user_id',currentUser.id).maybeSingle();
+    if(readError) throw readError;
+    const currentPayload=currentRow?.payload && typeof currentRow.payload==='object' ? currentRow.payload : {};
+    const updatedAt=new Date().toISOString();
+    const payload={
+      ...currentPayload,
+      library:exerciseLibrary,
+      deletedLibraryExerciseKeys,
+      seriesPresets,
+      archivedTrainingTemplates,
+      updatedAt
+    };
+    const {error}=await supabaseClient.from(DATA_COLLECTION).upsert({
+      user_id:currentUser.id,payload,updated_at:updatedAt
+    },{onConflict:'user_id'});
     if(error) throw error;
-    // A biblioteca é salva isoladamente; não sincronizar atletas/treinos neste fluxo.
     return true;
   }catch(e){
     console.error('Erro ao salvar a biblioteca de exercícios:',e);
