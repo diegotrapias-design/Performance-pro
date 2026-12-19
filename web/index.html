@@ -1869,7 +1869,7 @@ async function prepareLibraryVideoForUpload(file,quality){
     })();
     return await Promise.race([
       compressionTask,
-      new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('A compactação demorou mais que o esperado.')),45000);})
+      new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('A compactação excedeu 20 segundos neste aparelho.')),20000);})
     ]);
   }catch(error){
     console.error('Falha ao compactar vídeo; enviando arquivo original:',error);
@@ -7108,7 +7108,9 @@ async function submitExerciseForm(){
       if(videoFile.size > maxBytes) throw new Error('Arquivo muito grande (máximo de 100 MB).');
       const quality=await chooseLibraryVideoQuality();
       if(!quality)throw new Error('Envio cancelado. Nenhum vídeo foi enviado.');
+      if(saveButton) saveButton.textContent = quality==='original' ? 'Preparando envio...' : 'Compactando vídeo...';
       const uploadFile=await prepareLibraryVideoForUpload(videoFile,quality);
+      if(saveButton) saveButton.textContent = 'Enviando vídeo...';
       showToast('Enviando demonstração...', 'ok');
       videoUrl = await uploadToSupabaseStorage(uploadFile);
     }
