@@ -2300,6 +2300,64 @@ async function setupCoachPushNotifications(){
   // Mantém o botão diretamente no body para que as renderizações da tela não o removam.
   if(button.parentElement!==document.body)document.body.appendChild(button);
   button.style.cssText='position:fixed!important;right:14px!important;top:calc(env(safe-area-inset-top, 0px) + 12px)!important;bottom:auto!important;left:auto!important;transform:none!important;display:block!important;visibility:visible!important;opacity:1!important;z-index:2147483000!important;width:auto!important;max-width:calc(100vw - 28px)!important;background:#17171b!important;color:#fff!important;border:1px solid #c92532!important;padding:12px 16px!important;border-radius:12px!important;touch-action:manipulation!important;cursor:pointer!important;pointer-events:auto!important';
+  // Permite mover somente o botão de avisos e mantém a posição neste navegador.
+  if(!button.dataset.ppDraggable){
+    button.dataset.ppDraggable='1';
+    button.style.setProperty('touch-action','none','important');
+    let dragStart=null, dragMoved=false, suppressClick=false;
+    const positionKey='dt_performance_push_button_position';
+    function clampButtonPosition(x,y){
+      const maxX=Math.max(0,window.innerWidth-button.offsetWidth);
+      const maxY=Math.max(0,window.innerHeight-button.offsetHeight);
+      return {x:Math.max(0,Math.min(maxX,x)),y:Math.max(0,Math.min(maxY,y))};
+    }
+    function applyButtonPosition(x,y,save){
+      const p=clampButtonPosition(x,y);
+      button.style.setProperty('left',p.x+'px','important');
+      button.style.setProperty('top',p.y+'px','important');
+      button.style.setProperty('right','auto','important');
+      button.style.setProperty('bottom','auto','important');
+      if(save){try{localStorage.setItem(positionKey,JSON.stringify(p));}catch(e){}}
+    }
+    try{
+      const saved=JSON.parse(localStorage.getItem(positionKey)||'null');
+      if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){
+        requestAnimationFrame(()=>applyButtonPosition(saved.x,saved.y,false));
+      }
+    }catch(e){}
+    button.addEventListener('pointerdown',function(e){
+      if(e.button!==undefined&&e.button!==0)return;
+      dragStart={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,left:button.getBoundingClientRect().left,top:button.getBoundingClientRect().top};
+      dragMoved=false;
+      try{button.setPointerCapture(e.pointerId);}catch(err){}
+    });
+    button.addEventListener('pointermove',function(e){
+      if(!dragStart||e.pointerId!==dragStart.pointerId)return;
+      const dx=e.clientX-dragStart.startX,dy=e.clientY-dragStart.startY;
+      if(!dragMoved&&Math.hypot(dx,dy)<6)return;
+      dragMoved=true;
+      e.preventDefault();
+      applyButtonPosition(dragStart.left+dx,dragStart.top+dy,false);
+    });
+    function finishButtonDrag(e){
+      if(!dragStart||e.pointerId!==dragStart.pointerId)return;
+      if(dragMoved){
+        const rect=button.getBoundingClientRect();
+        applyButtonPosition(rect.left,rect.top,true);
+        suppressClick=true;
+      }
+      dragStart=null;
+    }
+    button.addEventListener('pointerup',finishButtonDrag);
+    button.addEventListener('pointercancel',finishButtonDrag);
+    button.addEventListener('click',function(e){
+      if(suppressClick){e.preventDefault();e.stopImmediatePropagation();suppressClick=false;}
+    },true);
+    window.addEventListener('resize',function(){
+      const rect=button.getBoundingClientRect();
+      if(button.style.getPropertyValue('left'))applyButtonPosition(rect.left,rect.top,true);
+    });
+  }
   const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
   const isStandalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   if(isIOS&&!isStandalone){
