@@ -1325,8 +1325,8 @@ window.handleLogin = async function(event){
   .dt-sticker-sport b,.dt-sticker-team b{display:block;font-size:clamp(8px,2.2vw,12px);line-height:1.2;overflow-wrap:break-word;word-break:normal;hyphens:auto;color:#fff}
   .dt-sticker-team{font-size:8px;color:#c6c8cf;letter-spacing:.8px;line-height:1.2}
   .dt-sticker-team b{overflow-wrap:normal;word-break:normal;hyphens:none}
-  .dt-sticker-portrait{position:relative;min-width:0;width:100%;height:auto;aspect-ratio:1/1;min-height:0;display:block;overflow:hidden;border:3px solid #c92532;border-radius:22px;background:#08090d;box-shadow:inset 0 0 0 2px #e5e6e8}
-  .dt-sticker-photo{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;object-position:center 42%;display:block}
+  .dt-sticker-portrait{position:relative;align-self:center;min-width:0;width:100%;height:auto;aspect-ratio:1/1;min-height:0;display:block;overflow:hidden;border:3px solid #c92532;border-radius:22px;background:#08090d;box-shadow:inset 0 0 0 2px #e5e6e8}
+  .dt-sticker-photo{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;object-position:center center;display:block}
   .dt-sticker-stats{grid-column:auto;display:flex;flex-direction:column;justify-content:space-around;gap:5px;min-width:0;padding:3px 0}
   .dt-sticker-stat{min-width:0;padding:6px;border:1px solid #71313a;border-radius:8px;background:#22252d;font-size:8px;line-height:1.2;color:#c6c8cf;overflow-wrap:anywhere;word-break:normal}
   .dt-sticker-stat b{display:block;margin-top:3px;color:#fff;font-size:clamp(9px,2.3vw,12px);line-height:1.2;overflow-wrap:break-word;word-break:normal;hyphens:auto}
@@ -4857,13 +4857,13 @@ function updateAthletePhotoCrop(key,value){if(!athletePhotoCropState)return;athl
 function closeAthletePhotoCrop(){const modal=document.getElementById('athlete-photo-crop-modal');if(modal)modal.remove();athletePhotoCropState=null;}
 function applyAthletePhotoCrop(){
   const canvas=document.getElementById('athlete-photo-crop-canvas');if(!canvas||!athletePhotoCropState)return;
-  const st=athletePhotoCropState,img=st.img,previewSize=canvas.width,outputScale=1200/previewSize;
+  const st=athletePhotoCropState,img=st.img,previewSize=canvas.width,outputSize=1800,outputScale=outputSize/previewSize;
   const scale=Math.max(previewSize/img.width,previewSize/img.height)*st.zoom,w=img.width*scale,h=img.height*scale;
   const maxX=Math.max(0,(w-previewSize)/2),maxY=Math.max(0,(h-previewSize)/2);
   const cx=(previewSize-w)/2+(st.x/100)*maxX,cy=(previewSize-h)/2+(st.y/100)*maxY;
-  const output=document.createElement('canvas');output.width=1200;output.height=1200;
+  const output=document.createElement('canvas');output.width=outputSize;output.height=outputSize;
   const outputCtx=output.getContext('2d');outputCtx.imageSmoothingEnabled=true;outputCtx.imageSmoothingQuality='high';
-  if(!st.backgroundRemoved){outputCtx.fillStyle='#bfc1c6';outputCtx.fillRect(0,0,1200,1200);}
+  if(!st.backgroundRemoved){outputCtx.fillStyle='#bfc1c6';outputCtx.fillRect(0,0,outputSize,outputSize);}
   outputCtx.drawImage(img,cx*outputScale,cy*outputScale,w*outputScale,h*outputScale);
   draft.profilePhoto=st.backgroundRemoved?output.toDataURL('image/png'):output.toDataURL('image/jpeg',0.93);
   const preview=document.getElementById('athlete-photo-preview');if(preview)preview.innerHTML='<img src="'+draft.profilePhoto+'" alt="Foto do atleta" style="width:112px;height:112px;object-fit:cover;object-position:center;border-radius:12px;border:3px solid #c7c9ce">';
