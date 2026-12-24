@@ -32,16 +32,8 @@
   });
   window.setInterval(checkForServiceWorkerUpdate,300000);
   try{window.__ppCoachResumeAfterBackground=sessionStorage.getItem('pp_coach_background_resume')==='1';}catch(e){window.__ppCoachResumeAfterBackground=false;}
-  window.addEventListener('pagehide',function(event){
+  window.addEventListener('pagehide',function(){
     persistCurrentRoute();
-    if(!event.persisted){
-      try{sessionStorage.removeItem('pp_coach_background_resume');}catch(e){}
-      window.__ppCoachResumeAfterBackground=false;
-    }
-  });
-  window.addEventListener('beforeunload',function(){
-    try{sessionStorage.removeItem('pp_coach_background_resume');}catch(e){}
-    window.__ppCoachResumeAfterBackground=false;
   });
   document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='hidden'){
@@ -2086,8 +2078,10 @@ async function onAuthChange(user){
       }else if(showNotifications){
         renderCoachNotifications(false);
         history.replaceState({},'',location.pathname);
-      }else if(resumeAfterBackground){
+      }else if(resumeAfterBackground && savedRoute?.role==='coach'){
         restoreCoachRoute(savedRoute);
+        try{sessionStorage.removeItem('pp_coach_background_resume');}catch(e){}
+        window.__ppCoachResumeAfterBackground=false;
       }else{
         renderHome();
       }
