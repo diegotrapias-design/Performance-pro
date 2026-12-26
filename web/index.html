@@ -2936,7 +2936,7 @@ async function loadAthletePortal(){
       if(String(w.routine_type||'').startsWith('extra_')||String(w.title||'').startsWith('[EXTRA] '))return '';
       const dateBR=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))?String(v).split('-').reverse().join('/'):null;
       const start=dateBR(w.routine_start_date),end=dateBR(w.routine_end_date);
-      return start||end?'Início da rotina: '+(start||'—')+' · Final da rotina: '+(end||'—'):'';
+      return start||end?'Início da rotina: '+(start||'—')+'\nFinal da rotina: '+(end||'—'):'';
     };
     const workoutDetails=w=>{
       const list=items.filter(i=>i.workout_id===w.id);
@@ -2958,7 +2958,7 @@ async function loadAthletePortal(){
         <div class="athlete-workout-top">
           <div class="athlete-workout-topline"><span>SEU TREINO</span><button type="button" onclick="window.print()" class="athlete-download-btn">⇩ Baixar treino</button></div>
           <h2>${safe(w.title)}</h2>
-          <div class="athlete-workout-date">${w.scheduled_for?'Data: '+safe(w.scheduled_for):'Treino atribuído'} · ${list.length} exercícios${athleteRoutineDates(w)?'<div style="margin-top:6px">'+safe(athleteRoutineDates(w))+'</div>':''}</div>
+          <div class="athlete-workout-date">${w.scheduled_for?'Data: '+safe(w.scheduled_for):'Treino atribuído'} · ${list.length} exercícios${athleteRoutineDates(w)?'<div style="margin-top:6px;white-space:pre-line">'+safe(athleteRoutineDates(w))+'</div>':''}</div>
           <div id="athlete-monitor-form-slot" style="margin-top:16px"></div>
 
           <div id="athlete-session-timer-panel" style="margin-top:16px;padding:14px;border:1px solid rgba(201,37,50,.45);border-radius:12px;background:#17171b">
@@ -3031,7 +3031,7 @@ async function loadAthletePortal(){
       </section>`;
     };
     const athleteWorkoutTitle=w=>{let title=String(w.title||'');if(title.startsWith('[EXTRA] Dia da semana')){const weekdays=['Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado','Domingo'];const day=weekdays[Math.max(0,Math.min(6,(Number(w.sort_order)||1000)-1000))%7];title=title.replace('[EXTRA] Dia da semana','[EXTRA] '+day);}return title;};
-    const workoutCards=(list,empty)=>list.length?list.map(w=>`<button type="button" class="panel" onclick="showAthleteWorkout('${w.id}')" style="display:block;width:100%;text-align:left;margin:10px 0;padding:16px;border:1px solid var(--border,#ddd);color:inherit;background:var(--panel,#fff);cursor:pointer"><b>${safe(athleteWorkoutTitle(w))}</b><div class="muted" style="margin-top:6px">${w.scheduled_for?'Data: '+safe(w.scheduled_for):'Treino atribuído'} · ${items.filter(i=>i.workout_id===w.id).length} exercícios${athleteRoutineDates(w)?'<div style="margin-top:6px">'+safe(athleteRoutineDates(w))+'</div>':''}</div><div style="text-align:right;color:var(--red,#c92532);font-weight:700;margin-top:8px">Ver treino →</div></button>`).join(''): `<div class="empty-state">${empty}</div>`;
+    const workoutCards=(list,empty)=>list.length?list.map(w=>`<button type="button" class="panel" onclick="showAthleteWorkout('${w.id}')" style="display:block;width:100%;text-align:left;margin:10px 0;padding:16px;border:1px solid var(--border,#ddd);color:inherit;background:var(--panel,#fff);cursor:pointer"><b>${safe(athleteWorkoutTitle(w))}</b><div class="muted" style="margin-top:6px">${w.scheduled_for?'Data: '+safe(w.scheduled_for):'Treino atribuído'} · ${items.filter(i=>i.workout_id===w.id).length} exercícios${athleteRoutineDates(w)?'<div style="margin-top:6px;white-space:pre-line">'+safe(athleteRoutineDates(w))+'</div>':''}</div><div style="text-align:right;color:var(--red,#c92532);font-weight:700;margin-top:8px">Ver treino →</div></button>`).join(''): `<div class="empty-state">${empty}</div>`;
     const tile=(icon,label,section,sub='')=>`<button type="button" class="athlete-menu-tile athlete-menu-tile-${section}" onclick="showAthleteSection('${section}')" style="min-height:92px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:linear-gradient(145deg,#29292f,#19191d);color:#fff;padding:14px 10px;text-align:left;display:flex;align-items:center;gap:12px"><span style="width:42px;height:42px;flex:0 0 42px;border-radius:50%;background:#c92532;display:grid;place-items:center;font-size:20px">${icon}</span><span><b style="display:block;font-size:14px">${label}</b><small style="color:#c9cbd0">${sub}</small></span></button>`;
     const backButton='<button type="button" class="btn btn-outline btn-sm" onclick="showAthleteSection(\'home\')" style="margin:8px 0 16px">← Voltar ao menu</button>';
     app.innerHTML=`<div class="home-hero"><div id="athlete-home-sticker" style="display:${(window.__ppAthleteSection||'home')==='home'?'block':'none'};width:100%;max-width:none">${athlete.profile_photo_data?buildAthleteStickerHtml({name:athlete.full_name,profilePhoto:athlete.profile_photo_data,sport:athlete.sport,club:athlete.club,position:athlete.position,height:athlete.height_cm,weight:athlete.body_mass_kg,birthDate:athlete.birth_date,sportType:inferAthleteSportType(athlete.sport)},false):''}</div><div class="home-hero-title">Olá, ${safe(athlete.full_name)}</div><div class="home-hero-sub">${safe(athlete.sport)} ${athlete.category?'· '+safe(athlete.category):''} · Sua área individual</div></div>
