@@ -5536,10 +5536,34 @@ function updateDayField(dayId, field, value){
   const d = draft.trainingPlan.days.find(x => x.id === dayId);
   if(d) d[field] = value;
 }
+function trainingExerciseNameKey(name){
+  return String(name||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/\s+/g,' ');
+}
+function trainingDayHasExercise(day,name,exceptId){
+  const key=trainingExerciseNameKey(name);
+  return !!key&&(day.exercises||[]).some(ex=>String(ex.id)!==String(exceptId??'')&&trainingExerciseNameKey(ex.name)===key);
+}
+function warnDuplicateTrainingExercises(names){
+  if(names.length) window.alert('⚠️ Este exercício já existe neste dia de treino e não foi adicionado:\n'+names.join('\n'));
+}
 function addExercise(dayId){
   const d = draft.trainingPlan.days.find(x => x.id === dayId);
   if(d) d.exercises.push(newExercise());
   renderTreinoEditPanel();
+}
+function validateTrainingExerciseName(dayId,exId,input){
+  const day=draft.trainingPlan.days.find(x=>x.id===dayId);
+  const ex=day?.exercises?.find(x=>String(x.id)===String(exId));
+  if(!ex) return;
+  if(trainingDayHasExercise(day,input.value,exId)){
+    const duplicate=input.value;
+    ex.name=input.dataset.previousName||'';
+    input.value=ex.name;
+    warnDuplicateTrainingExercises([duplicate]);
+  }else{
+    ex.name=input.value;
+    input.dataset.previousName=input.value;
+  }
 }
 function moveExercise(dayId, exId, direction){
   const day=draft?.trainingPlan?.days?.find(x=>x.id===dayId);
@@ -6170,7 +6194,7 @@ function renderTreinoEditPanel(){
               <label class="combine-select" title="Selecionar para combinar"><input type="checkbox" data-combine-day="${d.id}" value="${ex.id}"> Combinar</label>
               <label class="combine-select" title="Selecionar para aplicar preset"><input type="checkbox" data-preset-select-day="${d.id}" value="${ex.id}"> Preset</label>
               <button type="button" class="exercise-video-thumb" onclick="openExerciseVideo('${escapeHtml(ex.video||'')}','${escapeHtml(ex.name||'Exercício')}')" title="Ver demonstração">${ex.video?'▶':'＋'}</button>
-              <input type="text" class="ex-name-input" value="${escapeHtml(ex.name)}" oninput="updateExerciseField('${d.id}','${ex.id}','name',this.value)" placeholder="Nome do exercício">
+              <input type="text" class="ex-name-input" value="${escapeHtml(ex.name)}" onfocus="this.dataset.previousName=this.value" oninput="updateExerciseField('${d.id}','${ex.id}','name',this.value)" onchange="validateTrainingExerciseName('${d.id}','${ex.id}',this)" placeholder="Nome do exercício">
               <div style="display:flex;gap:4px;align-items:center;flex-shrink:0;"><button type="button" class="btn btn-outline btn-sm" style="padding:5px 8px" onclick="moveExercise('${d.id}','${ex.id}',-1)" title="Mover para cima">↑</button><button type="button" class="btn btn-outline btn-sm" style="padding:5px 8px" onclick="moveExercise('${d.id}','${ex.id}',1)" title="Mover para baixo">↓</button><button type="button" class="rm-btn" onclick="removeExercise('${d.id}','${ex.id}',event)" title="Excluir exercício" aria-label="Excluir exercício">🗑</button></div>
             </div>
             <div class="ex-card-grid">
@@ -6861,7 +6885,17 @@ let selectedLibraryIds=[];
 function toggleLibraryMultiSelect(){libraryMultiSelect=!libraryMultiSelect;selectedLibraryIds=[];renderLibraryList(document.getElementById('library-search').value);}
 function toggleLibraryId(id,checked){if(checked){if(!selectedLibraryIds.includes(id))selectedLibraryIds.push(id);}else selectedLibraryIds=selectedLibraryIds.filter(x=>x!==id);const c=document.getElementById('library-multi-count');if(c)c.textContent=selectedLibraryIds.length+' selecionados';}
 function selectVisibleLibraryIds(){const q=(document.getElementById('library-search')?.value||'').toLowerCase();const group=document.getElementById('library-group-filter')?.value||'';const category=document.getElementById('library-category-filter')?.value||'';const visible=exerciseLibrary.filter(ex=>(!q||[ex.name,...(ex.aliases||[])].some(n=>(n||'').toLowerCase().includes(q)))&&(!group||libraryMuscleGroup(ex)===group)&&(!category||exerciseCategory(ex)===category)&&(libraryPickerTab!=='favorites'||ex.favorite));visible.forEach(ex=>{if(!selectedLibraryIds.includes(ex.id))selectedLibraryIds.push(ex.id);});const c=document.getElementById('library-multi-count');if(c)c.textContent=selectedLibraryIds.length+' selecionados';renderLibraryList(q);}
-function addSelectedLibraryIds(){const d=draft.trainingPlan.days.find(x=>x.id===libraryTargetDayId);if(!d)return;selectedLibraryIds.forEach(id=>{const lib=exerciseLibrary.find(x=>x.id===id);if(lib){const ex=newExercise();ex.name=lib.name;ex.video=lib.video||'';ex.obs=lib.description||'';d.exercises.push(ex);}});const n=selectedLibraryIds.length;selectedLibraryIds=[];libraryMultiSelect=false;closeExerciseLibrary();renderTreinoEditPanel();showToast(n+' exercícios adicionados.','ok');}
+function addSelectedLibraryIds(){
+  const d=draft.trainingPlan.days.find(x=>x.id===libraryTargetDayId);if(!d)return;
+  const duplicates=[];let n=0;
+  selectedLibraryIds.forEach(id=>{
+    const lib=exerciseLibrary.find(x=>x.id===id);if(!lib)return;
+    if(trainingDayHasExercise(d,lib.name)){duplicates.push(lib.name);return;}
+    const ex=newExercise();ex.name=lib.name;ex.video=lib.video||'';ex.obs=lib.description||'';d.exercises.push(ex);n++;
+  });
+  if(n){selectedLibraryIds=[];libraryMultiSelect=false;closeExerciseLibrary();renderTreinoEditPanel();showToast(n+' exercícios adicionados.','ok');}
+  warnDuplicateTrainingExercises(duplicates);
+}
 function renderLibraryList(filter){
   const q=(filter||'').toLowerCase();
   const group=document.getElementById('library-group-filter').value;
@@ -6878,6 +6912,10 @@ function addFromLibrary(libExId){
   const d = draft.trainingPlan.days.find(x => x.id === libraryTargetDayId);
   if(!d) return;
 
+  if(trainingDayHasExercise(d,libEx.name,libraryReplaceExId)){
+    warnDuplicateTrainingExercises([libEx.name]);
+    return;
+  }
   if(libraryReplaceExId){
     const ex = d.exercises.find(e => e.id === libraryReplaceExId);
     if(ex){
